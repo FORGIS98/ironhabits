@@ -335,7 +335,8 @@ private fun android.content.res.Resources.messageText(message: SettingsMessage):
     SettingsMessage.NotABackup -> getString(R.string.msg_not_a_backup)
     SettingsMessage.ReadFailed -> getString(R.string.msg_read_failed)
     is SettingsMessage.UnsupportedVersion -> getString(R.string.msg_unsupported_version, message.version)
-    is SettingsMessage.InvalidBackup -> getString(R.string.msg_invalid_backup, message.detail)
+    is SettingsMessage.InvalidBackup ->
+        getQuantityString(R.plurals.msg_invalid_backup, message.issueCount, message.issueCount)
     is SettingsMessage.AutoBackup -> getString(
         when (message.result) {
             AutoBackupResult.SUCCESS -> R.string.msg_backup_done

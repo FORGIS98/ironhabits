@@ -46,7 +46,7 @@ sealed interface SettingsMessage {
     data object RestoreFailed : SettingsMessage
     data object NotABackup : SettingsMessage
     data class UnsupportedVersion(val version: Int) : SettingsMessage
-    data class InvalidBackup(val detail: String) : SettingsMessage
+    data class InvalidBackup(val issueCount: Int) : SettingsMessage
     data object ReadFailed : SettingsMessage
     data class AutoBackup(val result: AutoBackupResult) : SettingsMessage
 }
@@ -163,7 +163,10 @@ class SettingsViewModel @Inject constructor(
             val message = when (e) {
                 is BackupException.NotABackup -> SettingsMessage.NotABackup
                 is BackupException.UnsupportedVersion -> SettingsMessage.UnsupportedVersion(e.version)
-                is BackupException.Invalid -> SettingsMessage.InvalidBackup(e.issues.first())
+                is BackupException.Invalid -> {
+                    android.util.Log.w(TAG, "Invalid backup:\n" + e.issues.joinToString("\n"))
+                    SettingsMessage.InvalidBackup(e.issues.size)
+                }
             }
             transient.update { it.copy(message = message) }
         } catch (_: IOException) {

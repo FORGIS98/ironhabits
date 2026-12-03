@@ -8,6 +8,7 @@ import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
 import com.forgis.ironhabits.domain.report.AiReport
 import com.forgis.ironhabits.domain.report.Trend
 import com.forgis.ironhabits.domain.routine.DayStatus
+import com.forgis.ironhabits.domain.routine.MeasureType
 import com.forgis.ironhabits.domain.routine.Recurrence
 import com.forgis.ironhabits.domain.routine.Routine
 import com.forgis.ironhabits.ui.format.Formats
@@ -37,7 +38,10 @@ interface ReportText {
 class ResourcesReportText(private val res: Resources) : ReportText {
     override fun string(id: Int, vararg args: Any): String = res.getString(id, *args)
     override fun plural(id: Int, count: Int, vararg args: Any): String = res.getQuantityString(id, count, *args)
-    override fun target(routine: Routine): String = res.routineValueText(routine, routine.targetValue)
+    override fun target(routine: Routine): String = when (routine.measureType) {
+        MeasureType.BOOLEAN -> res.getString(R.string.routine_measure_boolean)
+        else -> res.routineValueText(routine, routine.targetValue)
+    }
 }
 
 private val ReportDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", Formats.Locale)

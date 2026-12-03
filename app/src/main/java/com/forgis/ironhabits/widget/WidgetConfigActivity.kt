@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
@@ -61,13 +59,16 @@ class WidgetConfigActivity : ComponentActivity() {
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
     }
 
+    private val isCounters by lazy {
+        AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider?.className ==
+            CounterWidgetReceiver::class.java.name
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Backing out must not leave a half-configured widget behind.
         setResult(RESULT_CANCELED, resultIntent())
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
-        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(appWidgetId)?.provider?.className
-        val isCounters = provider == CounterWidgetReceiver::class.java.name
         val max = if (isCounters) CounterWidget.MAX_ITEMS else ImpulseWidget.MAX_ITEMS
 
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
@@ -103,8 +104,8 @@ class WidgetConfigActivity : ComponentActivity() {
             val manager = GlanceAppWidgetManager(this@WidgetConfigActivity)
             val glanceId = manager.getGlanceIdBy(appWidgetId)
             updateAppWidgetState(this@WidgetConfigActivity, glanceId) { it[WidgetSelection.KEY] = WidgetSelection.encode(ids) }
-            ImpulseWidget().update(this@WidgetConfigActivity, glanceId)
-            CounterWidget().update(this@WidgetConfigActivity, glanceId)
+            val widget = if (isCounters) CounterWidget() else ImpulseWidget()
+            widget.update(this@WidgetConfigActivity, glanceId)
             setResult(RESULT_OK, resultIntent())
             finish()
         }
@@ -144,7 +145,7 @@ private fun ConfigContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         IronCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 options.forEach { option ->
                     val checked = option.id in selected
                     val enabled = checked || selected.size < max

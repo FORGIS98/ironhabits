@@ -2,6 +2,8 @@ package com.forgis.ironhabits.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -15,6 +17,7 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -33,6 +36,11 @@ import com.forgis.ironhabits.domain.impulse.ImpulseDirection
 import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
 import com.forgis.ironhabits.ui.format.Formats
 import com.forgis.ironhabits.ui.theme.SemanticColors
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 
 internal data class ImpulseWidgetItem(
     val id: Long,
@@ -46,17 +54,25 @@ internal data class ImpulseWidgetItem(
 class ImpulseWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val items = load(context, id)
+        val deps = context.widgetDeps()
+        deps.rollover().closePendingDays()
+        val items = observeItems(deps)
+        val initial = items.first()
         val title = context.getString(R.string.tab_impulses)
         val empty = context.getString(R.string.widget_impulses_empty)
         val todayLabel = context.getString(R.string.widget_today)
         provideContent {
+            // Collected inside the composition so taps and in-app changes redraw a live session,
+            // and the selection is read from Glance state so reconfiguring takes effect at once.
+            val all by items.collectAsState(initial)
+            val selected = WidgetSelection.decode(currentState(WidgetSelection.KEY))
+            val shown = WidgetSelection.resolve(all, selected, MAX_ITEMS) { it.id }.take(MAX_ITEMS)
             WidgetFrame(title, actionStartActivity<MainActivity>()) {
-                if (items.isEmpty()) {
+                if (shown.isEmpty()) {
                     WidgetMessage(empty)
                 } else {
                     Column {
-                        items.forEachIndexed { index, item ->
+                        shown.forEachIndexed { index, item ->
                             if (index > 0) Spacer(GlanceModifier.height(6.dp))
                             ImpulseRow(item, todayLabel)
                         }
@@ -66,20 +82,21 @@ class ImpulseWidget : GlanceAppWidget() {
         }
     }
 
-    private suspend fun load(context: Context, id: GlanceId): List<ImpulseWidgetItem> {
-        val deps = context.widgetDeps()
-        deps.rollover().closePendingDays()
-        val today = deps.dates().today()
-        val habits = WidgetSelection.resolve(
-            deps.impulses().getHabits(), WidgetSelection.read(context, id), MAX_ITEMS,
-        ) { it.id }.take(MAX_ITEMS)
-        return habits.map { habit ->
-            val count = deps.impulses().getDailyCounts(habit.id, today, today)[today] ?: DailyImpulseCount.EMPTY
-            val base = deps.impulses().getLatestSnapshot(habit.id)?.takeIf { it.date < today }?.score
-                ?: EmaEngine.INITIAL_SCORE
-            ImpulseWidgetItem(habit.id, habit.name, habit.polarity, count, EmaEngine.liveScore(base, count))
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeItems(deps: WidgetEntryPoint): Flow<List<ImpulseWidgetItem>> =
+        deps.dates().observeToday().flatMapLatest { today ->
+            combine(
+                deps.impulses().observeHabits(),
+                deps.impulses().observeCountsBetween(today, today),
+                deps.impulses().observeLatestSnapshots(),
+            ) { habits, counts, snapshots ->
+                habits.map { habit ->
+                    val count = counts[habit.id]?.get(today) ?: DailyImpulseCount.EMPTY
+                    val base = snapshots[habit.id]?.takeIf { it.date < today }?.score ?: EmaEngine.INITIAL_SCORE
+                    ImpulseWidgetItem(habit.id, habit.name, habit.polarity, count, EmaEngine.liveScore(base, count))
+                }
+            }
         }
-    }
 
     companion object {
         const val MAX_ITEMS = 4
@@ -123,7 +140,7 @@ private fun tap(habitId: Long, direction: ImpulseDirection) = actionRunCallback<
     actionParametersOf(ImpulseTapCallback.HABIT to habitId, ImpulseTapCallback.DIRECTION to direction.name),
 )
 
-/** Records the tap and redraws every impulse widget (the same habit may appear in several). */
+/** Records the tap; live widget sessions redraw from the database flow, the rest are refreshed. */
 class ImpulseTapCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val habitId = parameters[HABIT] ?: return

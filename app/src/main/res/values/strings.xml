@@ -301,7 +301,10 @@
     <string name="msg_restore_failed">No se pudo restaurar. Tus datos no se han modificado.</string>
     <string name="msg_not_a_backup">Ese archivo no es una copia de IronHabits</string>
     <string name="msg_unsupported_version">La copia es de una versión más nueva (esquema %1$d). Actualiza la app.</string>
-    <string name="msg_invalid_backup">La copia no es válida: %1$s</string>
+    <plurals name="msg_invalid_backup">
+        <item quantity="one">La copia está dañada o incompleta (%1$d error). Tus datos no se han modificado.</item>
+        <item quantity="other">La copia está dañada o incompleta (%1$d errores). Tus datos no se han modificado.</item>
+    </plurals>
     <string name="msg_read_failed">No se pudo leer el archivo</string>
     <string name="msg_backup_done">Copia guardada en la carpeta</string>
     <string name="msg_backup_folder">No se pudo acceder a la carpeta. Vuelve a elegirla.</string>
