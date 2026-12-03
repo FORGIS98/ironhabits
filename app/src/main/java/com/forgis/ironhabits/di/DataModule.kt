@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.forgis.ironhabits.data.local.AppDatabase
 import com.forgis.ironhabits.data.local.AppMigrations
+import com.forgis.ironhabits.data.local.dao.BackupDao
 import com.forgis.ironhabits.data.local.dao.CounterDao
 import com.forgis.ironhabits.data.local.dao.GraceDayDao
 import com.forgis.ironhabits.data.local.dao.ImpulseDao
@@ -44,6 +45,7 @@ object DatabaseModule {
     @Provides fun provideCounterDao(db: AppDatabase): CounterDao = db.counterDao()
     @Provides fun provideGraceDayDao(db: AppDatabase): GraceDayDao = db.graceDayDao()
     @Provides fun provideReminderDao(db: AppDatabase): ReminderDao = db.reminderDao()
+    @Provides fun provideBackupDao(db: AppDatabase): BackupDao = db.backupDao()
 
     @Provides
     @Singleton

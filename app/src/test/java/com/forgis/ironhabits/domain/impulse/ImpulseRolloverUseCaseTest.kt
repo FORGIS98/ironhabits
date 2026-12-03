@@ -1,5 +1,6 @@
 package com.forgis.ironhabits.domain.impulse
 
+import com.forgis.ironhabits.domain.grace.GraceDay
 import com.forgis.ironhabits.domain.grace.GraceDayRepository
 import com.forgis.ironhabits.domain.time.DayStartSource
 import com.forgis.ironhabits.domain.time.LogicalDateProvider
@@ -31,9 +32,12 @@ class ImpulseRolloverUseCaseTest {
         override val dayStart: StateFlow<LocalTime> = MutableStateFlow(LocalTime.MIDNIGHT)
     }
 
-    private class Grace(val dates: Set<LocalDate> = emptySet()) : GraceDayRepository {
+    private class Grace(var dates: Set<LocalDate> = emptySet()) : GraceDayRepository {
         override fun observeDates(): Flow<Set<LocalDate>> = emptyFlow()
+        override fun observeAll(): Flow<List<GraceDay>> = emptyFlow()
         override suspend fun getDatesBetween(from: LocalDate, to: LocalDate) = dates.filterTo(HashSet()) { it in from..to }
+        override suspend fun add(day: GraceDay) { dates = dates + day.date }
+        override suspend fun remove(date: LocalDate) { dates = dates - date }
     }
 
     /** In-memory repository: only what the use case touches is meaningful. */
@@ -54,6 +58,8 @@ class ImpulseRolloverUseCaseTest {
         override suspend fun getDailyCounts(habitId: Long, from: LocalDate, to: LocalDate) = counts.filterKeys { it in from..to }
         override fun observeLatestSnapshots(): Flow<Map<Long, ImpulseDaySnapshot>> = emptyFlow()
         override suspend fun getLatestSnapshot(habitId: Long) = snapshots.values.lastOrNull()
+        override suspend fun getSnapshotBefore(habitId: Long, date: LocalDate) =
+            snapshots.values.lastOrNull { it.date < date }
         override fun observeSnapshotsSince(habitId: Long, from: LocalDate): Flow<List<ImpulseDaySnapshot>> = emptyFlow()
         override suspend fun replaceSnapshotsFrom(habitId: Long, from: LocalDate, snapshots: List<ImpulseDaySnapshot>) {
             writes++
@@ -62,10 +68,13 @@ class ImpulseRolloverUseCaseTest {
         }
     }
 
+    private val graceRepo = Grace()
+
     private fun setup(polarity: ImpulsePolarity, today: LocalDate, grace: Set<LocalDate> = emptySet()): Triple<FakeImpulses, Clock, ImpulseRolloverUseCase> {
         val repo = FakeImpulses(ImpulseHabit(1, "h", null, polarity, created, 0))
         val clock = Clock(today)
-        return Triple(repo, clock, ImpulseRolloverUseCase(repo, Grace(grace), LogicalDateProvider(clock, Midnight)))
+        graceRepo.dates = grace
+        return Triple(repo, clock, ImpulseRolloverUseCase(repo, graceRepo, LogicalDateProvider(clock, Midnight)))
     }
 
     @Test
@@ -112,5 +121,35 @@ class ImpulseRolloverUseCaseTest {
         useCase.rebuild(1)
         assertTrue(repo.snapshots.values.last().score > 0, "Abstinence now rewards idle days")
         assertEquals(6, repo.snapshots.size)
+    }
+
+    @Test
+    fun `rebuildFrom after adding a past grace day equals a full replay and keeps earlier days`() = runTest {
+        val today = created.plusDays(8)
+        val (repo, _, useCase) = setup(ImpulsePolarity.POSITIVE_ONLY, today = today)
+        repo.counts[created.plusDays(1)] = DailyImpulseCount(3, 0)
+        useCase.closePendingDays()
+        val untouched = repo.snapshots.headMap(created.plusDays(4)).toMap()
+
+        val grace = created.plusDays(4)
+        graceRepo.dates = setOf(grace)
+        useCase.rebuildFrom(grace)
+
+        val full = EmaEngine.replay(
+            ImpulsePolarity.POSITIVE_ONLY, created, today.minusDays(1), 0.0, repo.counts, setOf(grace), created,
+        )
+        assertEquals(full.map { it.date to it.score }, repo.snapshots.values.map { it.date to it.score })
+        assertEquals(untouched, repo.snapshots.headMap(created.plusDays(4)))
+        assertEquals(repo.snapshots.getValue(created.plusDays(3)).score, repo.snapshots.getValue(grace).score, 1e-12)
+    }
+
+    @Test
+    fun `rebuildFrom today or later writes nothing`() = runTest {
+        val today = created.plusDays(3)
+        val (repo, _, useCase) = setup(ImpulsePolarity.POSITIVE_ONLY, today = today)
+        useCase.closePendingDays()
+        val writes = repo.writes
+        useCase.rebuildFrom(today)
+        assertEquals(writes, repo.writes)
     }
 }

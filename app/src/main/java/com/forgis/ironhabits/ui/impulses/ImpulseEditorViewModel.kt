@@ -8,6 +8,11 @@ import com.forgis.ironhabits.domain.impulse.ImpulseHabitDraft
 import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
 import com.forgis.ironhabits.domain.impulse.ImpulseRepository
 import com.forgis.ironhabits.domain.impulse.ImpulseRolloverUseCase
+import com.forgis.ironhabits.domain.reminder.ReminderDraft
+import com.forgis.ironhabits.domain.reminder.ReminderRepository
+import com.forgis.ironhabits.domain.reminder.ReminderScheduler
+import com.forgis.ironhabits.domain.reminder.ReminderTarget
+import com.forgis.ironhabits.domain.reminder.toDraft
 import com.forgis.ironhabits.ui.navigation.ImpulseEditorRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +29,7 @@ data class ImpulseEditorState(
     val description: String = "",
     val polarity: ImpulsePolarity = ImpulsePolarity.BIDIRECTIONAL,
     val originalPolarity: ImpulsePolarity? = null,
+    val reminders: List<ReminderDraft> = emptyList(),
     val finished: Boolean = false,
 ) {
     val canSave: Boolean get() = loaded && name.isNotBlank()
@@ -35,6 +41,8 @@ class ImpulseEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: ImpulseRepository,
     private val rollover: ImpulseRolloverUseCase,
+    private val reminders: ReminderRepository,
+    private val scheduler: ReminderScheduler,
 ) : ViewModel() {
 
     private val habitId = savedStateHandle.toRoute<ImpulseEditorRoute>().habitId
@@ -47,6 +55,7 @@ class ImpulseEditorViewModel @Inject constructor(
         if (!isNew) {
             viewModelScope.launch {
                 val habit = repository.getHabit(habitId)
+                val stored = reminders.getFor(ReminderTarget.Impulse(habitId)).map { it.toDraft() }
                 _state.update {
                     if (habit == null) {
                         it.copy(finished = true)
@@ -57,6 +66,7 @@ class ImpulseEditorViewModel @Inject constructor(
                             description = habit.description.orEmpty(),
                             polarity = habit.polarity,
                             originalPolarity = habit.polarity,
+                            reminders = stored,
                         )
                     }
                 }
@@ -67,18 +77,21 @@ class ImpulseEditorViewModel @Inject constructor(
     fun onNameChange(value: String) = _state.update { it.copy(name = value) }
     fun onDescriptionChange(value: String) = _state.update { it.copy(description = value) }
     fun onPolarityChange(value: ImpulsePolarity) = _state.update { it.copy(polarity = value) }
+    fun onRemindersChange(value: List<ReminderDraft>) = _state.update { it.copy(reminders = value) }
 
     fun save() {
         val current = _state.value
         if (!current.canSave) return
         viewModelScope.launch {
             val draft = ImpulseHabitDraft(current.name, current.description, current.polarity)
-            if (isNew) {
+            val id = if (isNew) {
                 repository.create(draft)
             } else {
                 repository.update(habitId, draft)
                 if (current.polarityChanged) rollover.rebuild(habitId)
+                habitId
             }
+            scheduler.replace(ReminderTarget.Impulse(id), current.reminders)
             _state.update { it.copy(finished = true) }
         }
     }
@@ -86,6 +99,7 @@ class ImpulseEditorViewModel @Inject constructor(
     fun delete() {
         if (isNew) return
         viewModelScope.launch {
+            scheduler.clear(ReminderTarget.Impulse(habitId))
             repository.delete(habitId)
             _state.update { it.copy(finished = true) }
         }

@@ -223,4 +223,162 @@
         <item quantity="one">%1$d día</item>
         <item quantity="other">%1$d días</item>
     </plurals>
+
+    <!-- Comunes (Fase 5) -->
+    <string name="action_undo">Deshacer</string>
+
+    <!-- Recordatorios -->
+    <string name="reminders_title">Recordatorios</string>
+    <string name="reminders_add">Añadir recordatorio</string>
+    <string name="reminders_delete">Eliminar recordatorio</string>
+    <string name="reminders_dialog_title">Recordatorio</string>
+    <string name="reminders_time_title">Hora del recordatorio</string>
+    <string name="reminders_days_empty">Elige al menos un día.</string>
+    <string name="reminders_hint">Recibirás una notificación con acciones rápidas a esa hora.</string>
+    <string name="reminders_permission_denied">Las notificaciones están desactivadas: actívalas en Ajustes para recibir los recordatorios.</string>
+    <string name="reminders_routine_hint">Si ese día la rutina no toca o ya está cumplida, el recordatorio no se muestra.</string>
+    <string name="reminder_days_all">Todos los días</string>
+    <string name="reminder_days_weekdays">De lunes a viernes</string>
+    <string name="reminder_days_weekend">Fines de semana</string>
+
+    <!-- Notificaciones -->
+    <string name="channel_reminders">Recordatorios de hábitos</string>
+    <string name="channel_reminders_desc">Avisos a la hora que configures para cada impulso o rutina.</string>
+    <string name="channel_check_in">Check-in diario</string>
+    <string name="channel_check_in_desc">Resumen diario de lo que te queda por hacer.</string>
+    <string name="notif_impulse_body">Hoy llevas +%1$d / −%2$d. ¿Algo que apuntar?</string>
+    <string name="notif_routine_due">Toca hoy y aún no está hecha.</string>
+    <string name="notif_routine_progress">Progreso de hoy: %1$s</string>
+    <string name="notif_action_plus_one">+1</string>
+    <string name="notif_action_minus_one">−1</string>
+    <string name="notif_action_complete">Completar</string>
+    <string name="notif_check_in_title">Check-in diario</string>
+    <plurals name="notif_check_in_pending">
+        <item quantity="one">Te queda %1$d rutina: %2$s.</item>
+        <item quantity="other">Te quedan %1$d rutinas: %2$s.</item>
+    </plurals>
+    <string name="notif_check_in_all_done">Has cumplido todas las rutinas de hoy. ¡Bien hecho!</string>
+    <string name="notif_check_in_impulses">Dedica un momento a registrar tus impulsos de hoy.</string>
+
+    <!-- Ajustes (Fase 5) -->
+    <string name="settings_section_notifications">Notificaciones</string>
+    <string name="settings_section_grace">Días exentos</string>
+    <string name="settings_section_data">Datos</string>
+    <string name="settings_section_auto_backup">Copia automática</string>
+    <string name="settings_section_about">Acerca de</string>
+    <string name="settings_check_in_title">Check-in diario</string>
+    <string name="settings_check_in_summary">Un aviso al día con las rutinas que te quedan.</string>
+    <string name="settings_check_in_time">Hora del check-in</string>
+    <string name="settings_check_in_time_summary">Mejor al final del día, antes de que cierre.</string>
+    <string name="settings_notifications_off_title">Notificaciones desactivadas</string>
+    <string name="settings_notifications_off_summary">Sin este permiso no recibirás recordatorios ni el check-in.</string>
+    <string name="settings_exact_alarms_title">Permitir alarmas exactas</string>
+    <string name="settings_exact_alarms_summary">Sin este permiso los recordatorios pueden llegar con unos minutos de retraso.</string>
+    <string name="settings_grace_summary">Enfermedad, viajes… Pausan el decaimiento de los impulsos y las rutinas no penalizan.</string>
+    <string name="settings_export_title">Exportar copia completa</string>
+    <string name="settings_export_summary">Un archivo JSON con todos tus datos.</string>
+    <string name="settings_import_title">Importar copia</string>
+    <string name="settings_import_summary">Restaura un JSON exportado. Reemplaza los datos actuales.</string>
+    <string name="settings_report_summary">Resumen de 30 o 90 días para analizarlo con una IA.</string>
+    <string name="settings_backup_folder">Carpeta</string>
+    <string name="settings_backup_folder_none">Elige una carpeta del teléfono</string>
+    <string name="settings_backup_folder_lost">La carpeta ya no está disponible. Elige otra.</string>
+    <string name="settings_backup_enabled">Copia automática</string>
+    <string name="settings_backup_enabled_summary">Guarda un JSON periódicamente y conserva los %1$d más recientes.</string>
+    <string name="settings_backup_daily">Diaria</string>
+    <string name="settings_backup_weekly">Semanal</string>
+    <string name="settings_backup_now">Hacer copia ahora</string>
+    <string name="settings_backup_never">Todavía no se ha hecho ninguna copia.</string>
+    <string name="settings_backup_last_ok">Última copia: %1$s</string>
+    <string name="settings_backup_last_folder">%1$s: no se pudo acceder a la carpeta</string>
+    <string name="settings_backup_last_failed">%1$s: falló la escritura</string>
+    <string name="restore_confirm_title">¿Restaurar esta copia?</string>
+    <string name="restore_confirm_body">Copia del %1$s. Impulsos: %2$d · Rutinas: %3$d · Contadores: %4$d · Días exentos: %5$d.\n\nSe reemplazarán todos tus datos actuales. No se puede deshacer.</string>
+    <string name="restore_confirm_action">Restaurar</string>
+    <string name="msg_export_done">Copia exportada</string>
+    <string name="msg_export_failed">No se pudo guardar el archivo</string>
+    <string name="msg_restore_done">Datos restaurados</string>
+    <string name="msg_restore_failed">No se pudo restaurar. Tus datos no se han modificado.</string>
+    <string name="msg_not_a_backup">Ese archivo no es una copia de IronHabits</string>
+    <string name="msg_unsupported_version">La copia es de una versión más nueva (esquema %1$d). Actualiza la app.</string>
+    <string name="msg_invalid_backup">La copia no es válida: %1$s</string>
+    <string name="msg_read_failed">No se pudo leer el archivo</string>
+    <string name="msg_backup_done">Copia guardada en la carpeta</string>
+    <string name="msg_backup_folder">No se pudo acceder a la carpeta. Vuelve a elegirla.</string>
+    <string name="msg_backup_failed">No se pudo escribir la copia</string>
+    <string name="about_version">Versión %1$s</string>
+    <string name="about_description">IronHabits es un registro de hábitos minimalista: impulsos con memoria, rutinas con objetivos y contadores de tiempo.</string>
+    <string name="about_privacy">Todo se guarda solo en tu teléfono. Sin cuentas, sin anuncios y sin conexión a internet.</string>
+    <string name="about_support">Invítame a un café</string>
+    <string name="about_support_url" translatable="false">https://buymeacoffee.com/forgis98</string>
+
+    <!-- Días exentos -->
+    <string name="grace_title">Días exentos</string>
+    <string name="grace_add">Añadir día exento</string>
+    <string name="grace_remove">Quitar día exento</string>
+    <string name="grace_removed">Día exento eliminado</string>
+    <string name="grace_note">Motivo (opcional)</string>
+    <string name="grace_dialog_hint">Puedes marcar días pasados o futuros, por ejemplo un viaje.</string>
+    <string name="grace_explanation">En un día exento la puntuación de los impulsos no decae y las rutinas no cuentan como fallidas ni rompen rachas.</string>
+    <string name="grace_upcoming">Próximos</string>
+    <string name="grace_past">Anteriores</string>
+    <string name="grace_today">Hoy</string>
+    <string name="grace_empty_title">Sin días exentos</string>
+    <string name="grace_empty_body">Marca los días de enfermedad o de viaje para que no te penalicen.</string>
+    <string name="calendar_mark_grace">Marcar como día exento</string>
+    <string name="calendar_unmark_grace">Quitar día exento</string>
+
+    <!-- Informe para IA -->
+    <string name="report_screen_title">Informe para IA</string>
+    <string name="report_explanation">Copia o comparte este resumen y pégalo en tu asistente de IA favorito para analizar tus hábitos.</string>
+    <string name="report_range_30">30 días</string>
+    <string name="report_range_90">90 días</string>
+    <string name="report_format_markdown">Markdown</string>
+    <string name="report_format_json">JSON compacto</string>
+    <string name="report_copy">Copiar</string>
+    <string name="report_share">Compartir</string>
+    <string name="report_copied">Informe copiado al portapapeles</string>
+    <string name="report_share_title">Compartir informe</string>
+    <string name="report_title"># Informe IronHabits · últimos %1$s</string>
+    <string name="report_period">Periodo: %1$s – %2$s. Días cerrados analizados: %3$d (hoy no se incluye). Días exentos: %4$d.</string>
+    <string name="report_prompt">> Eres mi coach de hábitos. Analiza estos datos: detecta patrones, qué días de la semana me cuestan más, qué hábitos mejoran o empeoran y dónde se rompen mis rachas. Termina con 3 acciones concretas para el próximo mes.</string>
+    <string name="report_impulses_title">## Impulsos</string>
+    <string name="report_scale_note">Puntuación: media móvil exponencial entre −1 y +1 (por encima de 0 es positivo).</string>
+    <string name="report_impulses_header">| Hábito | Tipo | Inicio | Fin | Cambio | Tendencia | Mín | Máx | Toques + / − | Días activos | Días en verde |</string>
+    <string name="report_routines_title">## Rutinas</string>
+    <string name="report_routines_header">| Rutina | Objetivo | Frecuencia | Cumplimiento | Cumplidos | Parciales | Fallidos | Racha actual | Mejor racha |</string>
+    <string name="report_broken_title">### Rachas rotas</string>
+    <string name="report_broken_item">- %1$s: racha de %2$s rota el %3$s (%4$s)</string>
+    <string name="report_broken_none">- No se rompió ninguna racha de 3 días o más.</string>
+    <string name="report_weekdays_title">## Por día de la semana</string>
+    <string name="report_weekdays_header">| Día | Rutinas obligatorias | Cumplidas | Cumplimiento | Balance medio de impulsos (+ menos −) |</string>
+    <string name="report_counters_title">## Contadores</string>
+    <string name="report_counter_resettable">- %1$s: %2$s seguidos (récord %3$s; reinicios en el periodo: %4$d)</string>
+    <string name="report_counter_plain">- %1$s: %2$s</string>
+    <string name="report_none">Sin datos.</string>
+    <string name="report_na">n/d</string>
+    <string name="report_trend_improving">mejorando</string>
+    <string name="report_trend_declining">empeorando</string>
+    <string name="report_trend_stable">estable</string>
+    <string name="report_freq_daily">Diaria</string>
+    <plurals name="report_freq_interval">
+        <item quantity="one">Cada %1$d día</item>
+        <item quantity="other">Cada %1$d días</item>
+    </plurals>
+
+    <!-- Widgets -->
+    <string name="widget_impulses_label">Impulsos</string>
+    <string name="widget_impulses_description">Pulsa + o − en tus impulsos sin abrir la app.</string>
+    <string name="widget_counters_label">Contadores</string>
+    <string name="widget_counters_description">Los días que llevas en tus contadores.</string>
+    <string name="widget_impulses_empty">Crea un impulso en la app para verlo aquí.</string>
+    <string name="widget_counters_empty">Crea un contador en la app para verlo aquí.</string>
+    <string name="widget_today">hoy</string>
+    <string name="widget_counter_record">Récord: %1$s</string>
+    <string name="widget_counter_since">Desde el %1$s</string>
+    <string name="widget_config_impulses">Impulsos del widget</string>
+    <string name="widget_config_counters">Contadores del widget</string>
+    <string name="widget_config_hint">Elige hasta %1$d.</string>
+    <string name="widget_config_empty_title">Nada que mostrar todavía</string>
+    <string name="widget_config_empty_body">Crea primero algún elemento en la app.</string>
 </resources>

@@ -5,6 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.forgis.ironhabits.domain.routine.RoutineRepository
+import com.forgis.ironhabits.domain.reminder.ReminderDraft
+import com.forgis.ironhabits.domain.reminder.ReminderRepository
+import com.forgis.ironhabits.domain.reminder.ReminderScheduler
+import com.forgis.ironhabits.domain.reminder.ReminderTarget
+import com.forgis.ironhabits.domain.reminder.toDraft
 import com.forgis.ironhabits.ui.navigation.RoutineEditorRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +23,7 @@ data class RoutineEditorState(
     val isNew: Boolean,
     val loaded: Boolean,
     val form: RoutineForm = RoutineForm(),
+    val reminders: List<ReminderDraft> = emptyList(),
     val finished: Boolean = false,
 ) {
     val canSave: Boolean get() = loaded && form.toDraftOrNull() != null
@@ -27,6 +33,8 @@ data class RoutineEditorState(
 class RoutineEditorViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: RoutineRepository,
+    private val reminders: ReminderRepository,
+    private val scheduler: ReminderScheduler,
 ) : ViewModel() {
 
     private val routineId = savedStateHandle.toRoute<RoutineEditorRoute>().routineId
@@ -39,8 +47,13 @@ class RoutineEditorViewModel @Inject constructor(
         if (!isNew) {
             viewModelScope.launch {
                 val routine = repository.getRoutine(routineId)
+                val stored = reminders.getFor(ReminderTarget.Routine(routineId)).map { it.toDraft() }
                 _state.update {
-                    if (routine == null) it.copy(finished = true) else it.copy(loaded = true, form = RoutineForm.from(routine))
+                    if (routine == null) {
+                        it.copy(finished = true)
+                    } else {
+                        it.copy(loaded = true, form = RoutineForm.from(routine), reminders = stored)
+                    }
                 }
             }
         }
@@ -48,10 +61,14 @@ class RoutineEditorViewModel @Inject constructor(
 
     fun update(transform: (RoutineForm) -> RoutineForm) = _state.update { it.copy(form = transform(it.form)) }
 
+    fun onRemindersChange(value: List<ReminderDraft>) = _state.update { it.copy(reminders = value) }
+
     fun save() {
-        val draft = _state.value.form.toDraftOrNull() ?: return
+        val current = _state.value
+        val draft = current.form.toDraftOrNull() ?: return
         viewModelScope.launch {
-            if (isNew) repository.create(draft) else repository.update(routineId, draft)
+            val id = if (isNew) repository.create(draft) else routineId.also { repository.update(it, draft) }
+            scheduler.replace(ReminderTarget.Routine(id), current.reminders)
             _state.update { it.copy(finished = true) }
         }
     }
@@ -59,6 +76,7 @@ class RoutineEditorViewModel @Inject constructor(
     fun delete() {
         if (isNew) return
         viewModelScope.launch {
+            scheduler.clear(ReminderTarget.Routine(routineId))
             repository.delete(routineId)
             _state.update { it.copy(finished = true) }
         }

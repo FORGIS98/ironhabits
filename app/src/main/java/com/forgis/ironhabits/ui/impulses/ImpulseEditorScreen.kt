@@ -16,6 +16,7 @@ import com.forgis.ironhabits.ui.components.EditorScaffold
 import com.forgis.ironhabits.ui.components.FormSection
 import com.forgis.ironhabits.ui.components.IronTextField
 import com.forgis.ironhabits.ui.components.OptionCard
+import com.forgis.ironhabits.ui.reminders.RemindersSection
 
 @Composable
 fun ImpulseEditorScreen(
@@ -64,6 +65,7 @@ fun ImpulseEditorScreen(
                 )
             }
         }
+        RemindersSection(state.reminders, onChange = viewModel::onRemindersChange)
     }
 }
 

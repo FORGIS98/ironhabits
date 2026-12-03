@@ -42,6 +42,24 @@ class ImpulseRolloverUseCase @Inject constructor(
         }
     }
 
+    /**
+     * Replays every habit from [from] (e.g. a past grace day was added or removed), seeding each
+     * one with its snapshot of the previous day.
+     */
+    suspend fun rebuildFrom(from: LocalDate) = mutex.withLock {
+        val yesterday = dates.today().minusDays(1)
+        impulses.getHabits().forEach { habit ->
+            val start = maxOf(from, habit.createdOn)
+            if (start > yesterday) return@forEach
+            val seed = if (start == habit.createdOn) {
+                EmaEngine.INITIAL_SCORE
+            } else {
+                impulses.getSnapshotBefore(habit.id, start)?.score ?: EmaEngine.INITIAL_SCORE
+            }
+            write(habit, start, yesterday, seed)
+        }
+    }
+
     private suspend fun write(habit: ImpulseHabit, from: LocalDate, to: LocalDate, initialScore: Double) {
         val snapshots = EmaEngine.replay(
             polarity = habit.polarity,

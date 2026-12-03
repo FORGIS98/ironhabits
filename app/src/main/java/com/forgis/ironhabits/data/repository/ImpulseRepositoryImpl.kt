@@ -82,6 +82,9 @@ class ImpulseRepositoryImpl @Inject constructor(
     override suspend fun getLatestSnapshot(habitId: Long): ImpulseDaySnapshot? =
         dao.getLatestSnapshot(habitId)?.toDomain()
 
+    override suspend fun getSnapshotBefore(habitId: Long, date: LocalDate): ImpulseDaySnapshot? =
+        dao.getSnapshotBefore(habitId, date)?.toDomain()
+
     override fun observeSnapshotsSince(habitId: Long, from: LocalDate): Flow<List<ImpulseDaySnapshot>> =
         dao.observeSnapshotsSince(habitId, from).map { list -> list.map { it.toDomain() } }
 

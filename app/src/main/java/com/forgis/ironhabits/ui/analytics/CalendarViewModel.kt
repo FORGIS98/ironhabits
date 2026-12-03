@@ -3,6 +3,8 @@ package com.forgis.ironhabits.ui.analytics
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.forgis.ironhabits.domain.grace.GraceDay
+import com.forgis.ironhabits.domain.grace.ManageGraceDaysUseCase
 import com.forgis.ironhabits.domain.impulse.ImpulseRepository
 import com.forgis.ironhabits.domain.routine.ObserveRoutineHistoryUseCase
 import com.forgis.ironhabits.domain.time.LogicalDateProvider
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -25,6 +28,7 @@ class CalendarViewModel @Inject constructor(
     observeHistory: ObserveRoutineHistoryUseCase,
     impulses: ImpulseRepository,
     dates: LogicalDateProvider,
+    private val graceDays: ManageGraceDaysUseCase,
 ) : ViewModel() {
 
     private val today = dates.observeToday().stateIn(viewModelScope, SharingStarted.Eagerly, dates.today())
@@ -75,6 +79,13 @@ class CalendarViewModel @Inject constructor(
 
     fun selectDay(date: LocalDate) {
         savedState[KEY_SELECTED] = date.toEpochDay()
+    }
+
+    /** Marks or unmarks [date] as a grace day (EMA history is replayed if needed). */
+    fun setGrace(date: LocalDate, grace: Boolean) {
+        viewModelScope.launch {
+            if (grace) graceDays.add(GraceDay(date, null)) else graceDays.remove(date)
+        }
     }
 
     fun dismissDay() {

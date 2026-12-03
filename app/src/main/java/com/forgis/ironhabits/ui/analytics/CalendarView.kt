@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,7 +95,13 @@ fun CalendarView(viewModel: CalendarViewModel = hiltViewModel()) {
         )
     }
 
-    state.detail?.let { DayDetailSheet(it, onDismiss = viewModel::dismissDay) }
+    state.detail?.let { detail ->
+        DayDetailSheet(
+            detail,
+            onDismiss = viewModel::dismissDay,
+            onToggleGrace = { viewModel.setGrace(detail.date, !detail.isGrace) },
+        )
+    }
 }
 
 @Composable
@@ -185,7 +192,7 @@ private fun DayCell(cell: CalendarDayUi, onSelect: (java.time.LocalDate) -> Unit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayDetailSheet(detail: DayDetail, onDismiss: () -> Unit) {
+private fun DayDetailSheet(detail: DayDetail, onDismiss: () -> Unit, onToggleGrace: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceContainerHigh) {
         Column(
@@ -231,6 +238,13 @@ private fun DayDetailSheet(detail: DayDetail, onDismiss: () -> Unit) {
                         )
                     }
                 }
+            }
+            OutlinedButton(onClick = onToggleGrace, modifier = Modifier.fillMaxWidth()) {
+                Icon(painterResource(R.drawable.ic_event_busy), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    stringResource(if (detail.isGrace) R.string.calendar_unmark_grace else R.string.calendar_mark_grace),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
             if (detail.impulses.isNotEmpty()) {
                 HorizontalDivider(color = colors.outlineVariant)

@@ -71,22 +71,25 @@ fun IronTimePickerDialog(
 }
 
 /**
- * Calendar date picker limited to dates on or before [maxDate].
+ * Calendar date picker, optionally limited to `[minDate, maxDate]`.
  * Material's picker works in UTC-midnight millis; conversion happens here so callers use [LocalDate].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IronDatePickerDialog(
     initial: LocalDate,
-    maxDate: LocalDate,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit,
+    maxDate: LocalDate? = null,
+    minDate: LocalDate? = null,
 ) {
-    val maxMillis = maxDate.toUtcMillis()
-    val selectable = remember(maxMillis) {
+    val maxMillis = maxDate?.toUtcMillis() ?: Long.MAX_VALUE
+    val minMillis = minDate?.toUtcMillis() ?: Long.MIN_VALUE
+    val selectable = remember(minMillis, maxMillis) {
         object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= maxMillis
-            override fun isSelectableYear(year: Int) = year <= maxDate.year
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis in minMillis..maxMillis
+            override fun isSelectableYear(year: Int) =
+                year in (minDate?.year ?: Int.MIN_VALUE)..(maxDate?.year ?: Int.MAX_VALUE)
         }
     }
     val state = rememberDatePickerState(

@@ -1,0 +1,145 @@
+package com.forgis.ironhabits.widget
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.Text
+import com.forgis.ironhabits.MainActivity
+import com.forgis.ironhabits.R
+import com.forgis.ironhabits.domain.impulse.DailyImpulseCount
+import com.forgis.ironhabits.domain.impulse.EmaEngine
+import com.forgis.ironhabits.domain.impulse.ImpulseDirection
+import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
+import com.forgis.ironhabits.ui.format.Formats
+import com.forgis.ironhabits.ui.theme.SemanticColors
+
+internal data class ImpulseWidgetItem(
+    val id: Long,
+    val name: String,
+    val polarity: ImpulsePolarity,
+    val today: DailyImpulseCount,
+    val score: Double,
+)
+
+/** Compact list of selected impulse habits with `+` / `−` buttons that work from the home screen. */
+class ImpulseWidget : GlanceAppWidget() {
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val items = load(context, id)
+        val title = context.getString(R.string.tab_impulses)
+        val empty = context.getString(R.string.widget_impulses_empty)
+        val todayLabel = context.getString(R.string.widget_today)
+        provideContent {
+            WidgetFrame(title, actionStartActivity<MainActivity>()) {
+                if (items.isEmpty()) {
+                    WidgetMessage(empty)
+                } else {
+                    Column {
+                        items.forEachIndexed { index, item ->
+                            if (index > 0) Spacer(GlanceModifier.height(6.dp))
+                            ImpulseRow(item, todayLabel)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun load(context: Context, id: GlanceId): List<ImpulseWidgetItem> {
+        val deps = context.widgetDeps()
+        deps.rollover().closePendingDays()
+        val today = deps.dates().today()
+        val habits = WidgetSelection.resolve(
+            deps.impulses().getHabits(), WidgetSelection.read(context, id), MAX_ITEMS,
+        ) { it.id }.take(MAX_ITEMS)
+        return habits.map { habit ->
+            val count = deps.impulses().getDailyCounts(habit.id, today, today)[today] ?: DailyImpulseCount.EMPTY
+            val base = deps.impulses().getLatestSnapshot(habit.id)?.takeIf { it.date < today }?.score
+                ?: EmaEngine.INITIAL_SCORE
+            ImpulseWidgetItem(habit.id, habit.name, habit.polarity, count, EmaEngine.liveScore(base, count))
+        }
+    }
+
+    companion object {
+        const val MAX_ITEMS = 4
+    }
+}
+
+@Composable
+private fun ImpulseRow(item: ImpulseWidgetItem, todayLabel: String) {
+    val scoreColor = SemanticColors.scoreColor(item.score)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
+        WidgetButton(
+            label = "+",
+            color = scoreColor,
+            action = tap(item.id, ImpulseDirection.POSITIVE).takeIf { item.polarity != ImpulsePolarity.NEGATIVE_ONLY },
+            contentDescription = "${item.name} +1",
+        )
+        Spacer(GlanceModifier.width(10.dp))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            Text(item.name, style = WidgetStyle.primary, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(GlanceModifier.size(8.dp).cornerRadius(4.dp).background(scoreColor)) {}
+                Spacer(GlanceModifier.width(6.dp))
+                Text(
+                    "${Formats.signedScore(item.score)} · $todayLabel +${item.today.positive} −${item.today.negative}",
+                    style = WidgetStyle.secondary,
+                    maxLines = 1,
+                )
+            }
+        }
+        Spacer(GlanceModifier.width(10.dp))
+        WidgetButton(
+            label = "−",
+            color = scoreColor,
+            action = tap(item.id, ImpulseDirection.NEGATIVE).takeIf { item.polarity != ImpulsePolarity.POSITIVE_ONLY },
+            contentDescription = "${item.name} \u22121",
+        )
+    }
+}
+
+private fun tap(habitId: Long, direction: ImpulseDirection) = actionRunCallback<ImpulseTapCallback>(
+    actionParametersOf(ImpulseTapCallback.HABIT to habitId, ImpulseTapCallback.DIRECTION to direction.name),
+)
+
+/** Records the tap and redraws every impulse widget (the same habit may appear in several). */
+class ImpulseTapCallback : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val habitId = parameters[HABIT] ?: return
+        val direction = ImpulseDirection.entries.firstOrNull { it.name == parameters[DIRECTION] } ?: return
+        val deps = context.widgetDeps()
+        deps.impulses().getHabit(habitId) ?: return
+        deps.impulses().recordTap(habitId, direction)
+        deps.refresher().refreshAll()
+    }
+
+    companion object {
+        val HABIT = ActionParameters.Key<Long>("habit_id")
+        val DIRECTION = ActionParameters.Key<String>("direction")
+    }
+}
+
+class ImpulseWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = ImpulseWidget()
+}

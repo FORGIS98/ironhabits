@@ -3,6 +3,7 @@ package com.forgis.ironhabits.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.forgis.ironhabits.data.local.dao.BackupDao
 import com.forgis.ironhabits.data.local.dao.CounterDao
 import com.forgis.ironhabits.data.local.dao.GraceDayDao
 import com.forgis.ironhabits.data.local.dao.ImpulseDao
@@ -40,6 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun counterDao(): CounterDao
     abstract fun graceDayDao(): GraceDayDao
     abstract fun reminderDao(): ReminderDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         const val VERSION = 1

@@ -31,7 +31,9 @@ import com.forgis.ironhabits.ui.counters.CounterEditorScreen
 import com.forgis.ironhabits.ui.counters.CountersScreen
 import com.forgis.ironhabits.ui.haptics.HapticEvent
 import com.forgis.ironhabits.ui.haptics.LocalHaptics
+import com.forgis.ironhabits.ui.grace.GraceDaysScreen
 import com.forgis.ironhabits.ui.impulses.ImpulseEditorScreen
+import com.forgis.ironhabits.ui.report.AiReportScreen
 import com.forgis.ironhabits.ui.impulses.ImpulsesScreen
 import com.forgis.ironhabits.ui.routines.RoutineEditorScreen
 import com.forgis.ironhabits.ui.routines.RoutineTimerScreen
@@ -98,7 +100,17 @@ fun IronHabitsApp(navController: NavHostController = rememberNavController()) {
             composable<AnalyticsRoute> { AnalyticsScreen() }
 
             composable<SettingsRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
-                SettingsScreen(onBack = back)
+                SettingsScreen(
+                    onBack = back,
+                    onOpenGraceDays = { navController.navigate(GraceDaysRoute) { launchSingleTop = true } },
+                    onOpenReport = { navController.navigate(AiReportRoute) { launchSingleTop = true } },
+                )
+            }
+            composable<GraceDaysRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                GraceDaysScreen(onBack = back)
+            }
+            composable<AiReportRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                AiReportScreen(onBack = back)
             }
             composable<ImpulseEditorRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
                 ImpulseEditorScreen(onDone = back)

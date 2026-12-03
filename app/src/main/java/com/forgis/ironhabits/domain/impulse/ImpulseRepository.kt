@@ -42,6 +42,9 @@ interface ImpulseRepository {
     fun observeLatestSnapshots(): Flow<Map<Long, ImpulseDaySnapshot>>
     suspend fun getLatestSnapshot(habitId: Long): ImpulseDaySnapshot?
 
+    /** Latest snapshot strictly before [date]: the seed for a partial replay. */
+    suspend fun getSnapshotBefore(habitId: Long, date: LocalDate): ImpulseDaySnapshot?
+
     /** Closed-day snapshots of one habit on/after [from], oldest first. */
     fun observeSnapshotsSince(habitId: Long, from: LocalDate): Flow<List<ImpulseDaySnapshot>>
 

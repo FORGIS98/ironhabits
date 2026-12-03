@@ -10,6 +10,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object CountersRoute
 @Serializable data object AnalyticsRoute
 @Serializable data object SettingsRoute
+@Serializable data object GraceDaysRoute
+@Serializable data object AiReportRoute
 
 /** Full-screen create/edit. `habitId == NEW` creates a new habit. */
 @Serializable data class ImpulseEditorRoute(val habitId: Long = NEW) {

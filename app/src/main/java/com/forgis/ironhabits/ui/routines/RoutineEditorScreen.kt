@@ -1,17 +1,10 @@
 package com.forgis.ironhabits.ui.routines
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -22,12 +15,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,7 +29,8 @@ import com.forgis.ironhabits.ui.components.EditorScaffold
 import com.forgis.ironhabits.ui.components.FormSection
 import com.forgis.ironhabits.ui.components.IronSegmentedControl
 import com.forgis.ironhabits.ui.components.IronTextField
-import java.time.DayOfWeek
+import com.forgis.ironhabits.ui.components.WeekDaysPicker
+import com.forgis.ironhabits.ui.reminders.RemindersSection
 
 @Composable
 fun RoutineEditorScreen(
@@ -138,7 +129,7 @@ fun RoutineEditorScreen(
             when (form.recurrenceKind) {
                 RecurrenceKind.DAILY -> Hint(stringResource(R.string.routine_frequency_daily_desc))
                 RecurrenceKind.WEEKLY -> {
-                    WeekDaysPicker(form.weekDays) { days -> viewModel.update { it.copy(weekDays = days) } }
+                    WeekDaysPicker(form.weekDays, onChange = { days -> viewModel.update { it.copy(weekDays = days) } })
                     Hint(
                         stringResource(
                             if (form.weekDaysError) R.string.routine_frequency_weekly_empty else R.string.routine_frequency_weekly_desc,
@@ -152,6 +143,9 @@ fun RoutineEditorScreen(
                 }
             }
         }
+
+        RemindersSection(state.reminders, onChange = viewModel::onRemindersChange)
+        Hint(stringResource(R.string.reminders_routine_hint))
     }
 }
 
@@ -163,36 +157,6 @@ private fun Hint(text: String, error: Boolean = false) {
         color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp),
     )
-}
-
-@Composable
-private fun WeekDaysPicker(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
-    val initials = stringArrayResource(R.array.weekday_initials)
-    val colors = MaterialTheme.colorScheme
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        DayOfWeek.entries.forEach { day ->
-            val on = day in selected
-            val background by animateColorAsState(if (on) colors.primary else colors.surfaceContainer, label = "weekday")
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(1f)
-                    .clip(CircleShape)
-                    .background(background)
-                    .border(1.dp, if (on) colors.primary else colors.outline, CircleShape)
-                    .toggleable(value = on, role = Role.Checkbox) { checked ->
-                        onChange(if (checked) selected + day else selected - day)
-                    },
-            ) {
-                Text(
-                    initials[day.value - 1],
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (on) colors.onPrimary else colors.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
 
 @Composable
