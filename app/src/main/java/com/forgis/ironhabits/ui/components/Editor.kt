@@ -156,6 +156,9 @@ fun IronCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         color = colors.surfaceContainer,
+        // Explicit: surfaceContainer equals surfaceVariant in this palette, so contentColorFor()
+        // would otherwise resolve to the dimmer onSurfaceVariant.
+        contentColor = colors.onSurface,
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.border(1.dp, colors.outlineVariant, MaterialTheme.shapes.medium),
         content = content,

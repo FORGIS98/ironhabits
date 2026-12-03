@@ -54,6 +54,7 @@ class ImpulseRolloverUseCaseTest {
         override suspend fun getDailyCounts(habitId: Long, from: LocalDate, to: LocalDate) = counts.filterKeys { it in from..to }
         override fun observeLatestSnapshots(): Flow<Map<Long, ImpulseDaySnapshot>> = emptyFlow()
         override suspend fun getLatestSnapshot(habitId: Long) = snapshots.values.lastOrNull()
+        override fun observeSnapshotsSince(habitId: Long, from: LocalDate): Flow<List<ImpulseDaySnapshot>> = emptyFlow()
         override suspend fun replaceSnapshotsFrom(habitId: Long, from: LocalDate, snapshots: List<ImpulseDaySnapshot>) {
             writes++
             this.snapshots.keys.removeAll { it >= from }

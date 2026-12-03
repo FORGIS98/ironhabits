@@ -42,6 +42,9 @@ interface ImpulseRepository {
     fun observeLatestSnapshots(): Flow<Map<Long, ImpulseDaySnapshot>>
     suspend fun getLatestSnapshot(habitId: Long): ImpulseDaySnapshot?
 
+    /** Closed-day snapshots of one habit on/after [from], oldest first. */
+    fun observeSnapshotsSince(habitId: Long, from: LocalDate): Flow<List<ImpulseDaySnapshot>>
+
     /** Deletes snapshots on/after [from] and stores [snapshots] atomically. */
     suspend fun replaceSnapshotsFrom(habitId: Long, from: LocalDate, snapshots: List<ImpulseDaySnapshot>)
 }

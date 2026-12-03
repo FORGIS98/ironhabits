@@ -33,6 +33,22 @@ object Formats {
     fun parseNumber(text: String): Double? =
         text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
+    /** EMA score with explicit sign and two decimals: "+0,42", "−0,15", "0,00". */
+    fun signedScore(score: Double): String {
+        val body = NumberFormat.getNumberInstance(Locale).apply {
+            minimumFractionDigits = 2
+            maximumFractionDigits = 2
+        }.format(kotlin.math.abs(score))
+        return when {
+            body == "0,00" -> body
+            score > 0 -> "+$body"
+            else -> "−$body"
+        }
+    }
+
+    /** Ratio in `[0, 1]` as a whole percentage: "84 %". */
+    fun percent(ratio: Double): String = "${kotlin.math.round(ratio * 100).toInt()} %"
+
     /** Stopwatch style: `MM:SS` below one hour, `H:MM:SS` above. */
     fun clock(totalSeconds: Long): String {
         val s = totalSeconds.coerceAtLeast(0)

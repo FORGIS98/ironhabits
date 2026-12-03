@@ -9,17 +9,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.forgis.ironhabits.R
-import com.forgis.ironhabits.ui.components.EmptyState
 import com.forgis.ironhabits.ui.components.SegmentedScreen
 
-enum class AnalyticsView(
-    @StringRes val label: Int,
-    @StringRes val emptyTitle: Int,
-    @StringRes val emptyBody: Int,
-) {
-    IMPULSES(R.string.analytics_view_impulses, R.string.analytics_impulses_empty_title, R.string.analytics_impulses_empty_body),
-    HEATMAPS(R.string.analytics_view_heatmaps, R.string.analytics_heatmaps_empty_title, R.string.analytics_heatmaps_empty_body),
-    CALENDAR(R.string.analytics_view_calendar, R.string.analytics_calendar_empty_title, R.string.analytics_calendar_empty_body),
+enum class AnalyticsView(@StringRes val label: Int) {
+    IMPULSES(R.string.analytics_view_impulses),
+    HEATMAPS(R.string.analytics_view_heatmaps),
+    CALENDAR(R.string.analytics_view_calendar),
 }
 
 @Composable
@@ -32,10 +27,10 @@ fun AnalyticsScreen(modifier: Modifier = Modifier) {
         onSelect = { view = it },
         modifier = modifier,
     ) { current ->
-        EmptyState(
-            icon = R.drawable.ic_monitoring,
-            title = stringResource(current.emptyTitle),
-            body = stringResource(current.emptyBody),
-        )
+        when (current) {
+            AnalyticsView.IMPULSES -> ImpulseTrendView()
+            AnalyticsView.HEATMAPS -> HeatmapsView()
+            AnalyticsView.CALENDAR -> CalendarView()
+        }
     }
 }

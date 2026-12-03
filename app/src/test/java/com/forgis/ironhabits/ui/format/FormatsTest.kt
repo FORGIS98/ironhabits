@@ -42,3 +42,17 @@ class FormatsTest {
         assertEquals(listOf(1.0, 5.0, 10.0), Formats.quickSteps(3.0))
     }
 }
+
+class ScoreFormatsTest {
+    @Test
+    fun `signed score`() {
+        assertEquals("+0,42", Formats.signedScore(0.421))
+        assertEquals("−0,15", Formats.signedScore(-0.15))
+        assertEquals("0,00", Formats.signedScore(-0.001))
+    }
+
+    @Test
+    fun `percent`() {
+        assertEquals("84 %", Formats.percent(0.8412))
+    }
+}
