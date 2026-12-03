@@ -1,0 +1,103 @@
+package com.forgis.ironhabits.data.repository
+
+import com.forgis.ironhabits.data.local.dao.RoutineDao
+import com.forgis.ironhabits.data.local.entity.RoutineEntity
+import com.forgis.ironhabits.domain.routine.MeasureType
+import com.forgis.ironhabits.domain.routine.Recurrence
+import com.forgis.ironhabits.domain.routine.RecurrenceType
+import com.forgis.ironhabits.domain.routine.Routine
+import com.forgis.ironhabits.domain.routine.RoutineDraft
+import com.forgis.ironhabits.domain.routine.RoutineRepository
+import com.forgis.ironhabits.domain.routine.WeekDaysMask
+import com.forgis.ironhabits.domain.time.LogicalDateProvider
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class RoutineRepositoryImpl @Inject constructor(
+    private val dao: RoutineDao,
+    private val dates: LogicalDateProvider,
+) : RoutineRepository {
+
+    override fun observeRoutines(): Flow<List<Routine>> =
+        dao.observeActiveRoutines().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getRoutine(id: Long): Routine? = dao.getRoutine(id)?.toDomain()
+
+    override suspend fun create(draft: RoutineDraft): Long {
+        val now = dates.now()
+        return dao.insertRoutine(
+            draft.applyTo(
+                RoutineEntity(
+                    name = "",
+                    measureType = draft.measureType,
+                    targetValue = 1.0,
+                    recurrenceType = RecurrenceType.DAILY,
+                    startDate = dates.logicalDateOf(now),
+                    createdAt = now,
+                    sortOrder = dao.nextSortOrder(),
+                ),
+            ),
+        )
+    }
+
+    override suspend fun update(id: Long, draft: RoutineDraft) {
+        val current = dao.getRoutine(id) ?: return
+        dao.updateRoutine(draft.applyTo(current))
+    }
+
+    override suspend fun delete(id: Long) = dao.deleteRoutine(id)
+
+    override fun observeValuesBetween(from: LocalDate, to: LocalDate): Flow<Map<Long, Map<LocalDate, Double>>> =
+        dao.observeEntriesBetween(from, to).map { rows ->
+            rows.groupBy { it.routineId }.mapValues { (_, entries) -> entries.associate { it.logicalDate to it.value } }
+        }
+
+    override fun observeValue(routineId: Long, date: LocalDate): Flow<Double> =
+        dao.observeValue(routineId, date).map { it ?: 0.0 }.distinctUntilChanged()
+
+    override suspend fun setValue(routineId: Long, date: LocalDate, value: Double) =
+        dao.setValue(routineId, date, value, dates.now())
+
+    override suspend fun addProgress(routineId: Long, date: LocalDate, delta: Double) =
+        dao.addProgress(routineId, date, delta, dates.now())
+
+    private fun RoutineDraft.applyTo(entity: RoutineEntity): RoutineEntity {
+        val (type, mask, interval) = when (val r = recurrence) {
+            Recurrence.Daily -> Triple(RecurrenceType.DAILY, WeekDaysMask.ALL, 1)
+            is Recurrence.WeeklyDays -> Triple(RecurrenceType.WEEKLY_DAYS, WeekDaysMask.toMask(r.days), 1)
+            is Recurrence.EveryNDays -> Triple(RecurrenceType.EVERY_N_DAYS, WeekDaysMask.ALL, r.n)
+        }
+        return entity.copy(
+            name = name.trim(),
+            description = description?.trim()?.ifEmpty { null },
+            measureType = measureType,
+            targetValue = if (measureType == MeasureType.BOOLEAN) 1.0 else targetValue,
+            unitLabel = unitLabel?.trim()?.ifEmpty { null }.takeIf { measureType == MeasureType.QUANTITY },
+            recurrenceType = type,
+            weekDaysMask = mask,
+            intervalDays = interval,
+        )
+    }
+
+    private fun RoutineEntity.toDomain() = Routine(
+        id = id,
+        name = name,
+        description = description,
+        measureType = measureType,
+        targetValue = targetValue,
+        unitLabel = unitLabel,
+        recurrence = when (recurrenceType) {
+            RecurrenceType.DAILY -> Recurrence.Daily
+            RecurrenceType.WEEKLY_DAYS -> WeekDaysMask.fromMask(weekDaysMask)
+                .takeIf { it.isNotEmpty() }?.let { Recurrence.WeeklyDays(it) } ?: Recurrence.Daily
+            RecurrenceType.EVERY_N_DAYS -> Recurrence.EveryNDays(intervalDays.coerceAtLeast(1))
+        },
+        startDate = startDate,
+        sortOrder = sortOrder,
+    )
+}

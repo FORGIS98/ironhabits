@@ -67,18 +67,18 @@ interface ImpulseDao {
     )
     suspend fun getDailyCounts(habitId: Long, from: LocalDate, to: LocalDate): List<ImpulseDayCountRow>
 
-    /** Live counts of a single day for every habit (drives the Impulses list). */
+    /** Counts per habit and logical date within `[from, to]` (drives the Impulses list). */
     @Query(
         """
-        SELECT habitId AS habitId,
+        SELECT habitId, logicalDate,
                SUM(CASE WHEN direction = 'POSITIVE' THEN 1 ELSE 0 END) AS positive,
                SUM(CASE WHEN direction = 'NEGATIVE' THEN 1 ELSE 0 END) AS negative
         FROM impulse_events
-        WHERE logicalDate = :logicalDate
-        GROUP BY habitId
+        WHERE logicalDate BETWEEN :from AND :to
+        GROUP BY habitId, logicalDate
         """,
     )
-    fun observeCountsOn(logicalDate: LocalDate): Flow<List<HabitDayCountRow>>
+    fun observeCountsBetween(from: LocalDate, to: LocalDate): Flow<List<HabitDateCountRow>>
 
     // --- Snapshots --------------------------------------------------------------------------
 
@@ -106,17 +106,31 @@ interface ImpulseDao {
     @Query("DELETE FROM impulse_daily_snapshots WHERE habitId = :habitId AND logicalDate >= :from")
     suspend fun deleteSnapshotsFrom(habitId: Long, from: LocalDate)
 
-    /** Atomically replaces snapshots from `snapshots.first().logicalDate` onwards (history rebuild). */
+    /** Latest snapshot of every habit. */
+    @Query(
+        """
+        SELECT s.* FROM impulse_daily_snapshots s
+        INNER JOIN (
+            SELECT habitId AS hid, MAX(logicalDate) AS maxDate FROM impulse_daily_snapshots GROUP BY habitId
+        ) m ON s.habitId = m.hid AND s.logicalDate = m.maxDate
+        """,
+    )
+    fun observeLatestSnapshots(): Flow<List<ImpulseDailySnapshotEntity>>
+
+    /** Atomically replaces every snapshot on/after [from] (rollover and history rebuild). */
     @Transaction
-    suspend fun replaceSnapshotsFrom(habitId: Long, snapshots: List<ImpulseDailySnapshotEntity>) {
-        val first = snapshots.minOfOrNull { it.logicalDate } ?: return
-        deleteSnapshotsFrom(habitId, first)
-        upsertSnapshots(snapshots)
+    suspend fun replaceSnapshotsFrom(habitId: Long, from: LocalDate, snapshots: List<ImpulseDailySnapshotEntity>) {
+        deleteSnapshotsFrom(habitId, from)
+        if (snapshots.isNotEmpty()) upsertSnapshots(snapshots)
     }
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM impulse_habits")
+    suspend fun nextSortOrder(): Int
 }
 
-data class HabitDayCountRow(
+data class HabitDateCountRow(
     val habitId: Long,
+    val logicalDate: LocalDate,
     val positive: Int,
     val negative: Int,
 )

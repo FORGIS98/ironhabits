@@ -1,0 +1,46 @@
+package com.forgis.ironhabits.domain.routine
+
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+data class Routine(
+    val id: Long,
+    val name: String,
+    val description: String?,
+    val measureType: MeasureType,
+    /** BOOLEAN → 1, DURATION → seconds, QUANTITY → units. */
+    val targetValue: Double,
+    val unitLabel: String?,
+    val recurrence: Recurrence,
+    val startDate: LocalDate,
+    val sortOrder: Int,
+) {
+    val schedule: RoutineSchedule get() = RoutineSchedule(recurrence, startDate, targetValue)
+}
+
+data class RoutineDraft(
+    val name: String,
+    val description: String?,
+    val measureType: MeasureType,
+    val targetValue: Double,
+    val unitLabel: String?,
+    val recurrence: Recurrence,
+)
+
+interface RoutineRepository {
+    fun observeRoutines(): Flow<List<Routine>>
+    suspend fun getRoutine(id: Long): Routine?
+
+    /** Creates the routine starting on the current logical date. */
+    suspend fun create(draft: RoutineDraft): Long
+    suspend fun update(id: Long, draft: RoutineDraft)
+    suspend fun delete(id: Long)
+
+    /** routineId → (logical date → accumulated value) within `[from, to]`. */
+    fun observeValuesBetween(from: LocalDate, to: LocalDate): Flow<Map<Long, Map<LocalDate, Double>>>
+    fun observeValue(routineId: Long, date: LocalDate): Flow<Double>
+
+    /** Sets the total progress of a day; a value ≤ 0 clears the entry. */
+    suspend fun setValue(routineId: Long, date: LocalDate, value: Double)
+    suspend fun addProgress(routineId: Long, date: LocalDate, delta: Double)
+}

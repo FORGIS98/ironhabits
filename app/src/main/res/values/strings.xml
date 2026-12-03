@@ -46,4 +46,149 @@
     <string name="settings_day_start_dialog_title">Hora de inicio del día</string>
     <string name="settings_haptics_title">Vibración</string>
     <string name="settings_haptics_summary">Respuesta háptica al registrar hábitos.</string>
+
+    <!-- Comunes -->
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_clear">Borrar</string>
+    <string name="action_discard">Descartar</string>
+    <string name="field_name">Nombre</string>
+    <string name="field_description">Descripción (opcional)</string>
+    <string name="today">Hoy</string>
+    <string name="yesterday">Ayer</string>
+    <string name="delete_confirm_title">¿Eliminar «%1$s»?</string>
+    <string name="delete_confirm_body">Se borrará también todo su historial. Esta acción no se puede deshacer.</string>
+    <string-array name="weekday_initials">
+        <item>L</item>
+        <item>M</item>
+        <item>X</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+
+    <!-- Duraciones -->
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours_minutes">%1$d h %2$02d min</string>
+    <string name="duration_days_hours">%1$d d %2$d h</string>
+    <string name="progress_of">%1$s / %2$s</string>
+    <string name="quantity_with_unit">%1$s %2$s</string>
+
+    <!-- Impulsos -->
+    <string name="impulse_editor_new">Nuevo impulso</string>
+    <string name="impulse_editor_edit">Editar impulso</string>
+    <string name="impulse_polarity_title">Tipo</string>
+    <string name="impulse_polarity_bidirectional">Bidireccional</string>
+    <string name="impulse_polarity_bidirectional_desc">Botones + y −. Sin actividad, el color vuelve poco a poco al neutro.</string>
+    <string name="impulse_polarity_positive">Solo positivo</string>
+    <string name="impulse_polarity_positive_desc">Solo +. Los días sin pulsaciones penalizan progresivamente.</string>
+    <string name="impulse_polarity_negative">Solo negativo</string>
+    <string name="impulse_polarity_negative_desc">Solo −. Cada día sin caer suma progresivamente.</string>
+    <string name="impulse_polarity_changed_note">Al cambiar el tipo se recalcula todo el historial de puntuación.</string>
+    <string name="impulse_today_counts">Hoy  +%1$d  −%2$d</string>
+    <string name="impulse_week_counts">7 días  +%1$d  −%2$d</string>
+    <string name="impulse_positive">Sumar</string>
+    <string name="impulse_negative">Restar</string>
+    <string name="impulses_undo_hint">Mantén pulsado + o − para deshacer la última pulsación de hoy.</string>
+
+    <!-- Rutinas -->
+    <string name="routine_editor_new">Nueva rutina</string>
+    <string name="routine_editor_edit">Editar rutina</string>
+    <string name="routine_measure_title">Medición</string>
+    <string name="routine_measure_boolean">Sí / No</string>
+    <string name="routine_measure_duration">Tiempo</string>
+    <string name="routine_measure_quantity">Cantidad</string>
+    <string name="routine_measure_locked">El tipo de medición no se puede cambiar una vez creada la rutina.</string>
+    <string name="routine_target_title">Objetivo diario</string>
+    <string name="routine_target_minutes">Minutos</string>
+    <string name="routine_target_quantity">Cantidad</string>
+    <string name="routine_target_unit">Unidad (ej. m, saltos)</string>
+    <string name="routine_target_invalid">Introduce un valor mayor que 0</string>
+    <string name="routine_frequency_title">Frecuencia</string>
+    <string name="routine_frequency_daily">Diaria</string>
+    <string name="routine_frequency_weekly">Días</string>
+    <string name="routine_frequency_interval">Cada N días</string>
+    <string name="routine_frequency_daily_desc">Obligatoria todos los días.</string>
+    <string name="routine_frequency_weekly_desc">Obligatoria solo los días marcados.</string>
+    <string name="routine_frequency_weekly_empty">Elige al menos un día</string>
+    <plurals name="routine_interval_desc">
+        <item quantity="one">Una vez cada %1$d día.</item>
+        <item quantity="other">Una vez cada %1$d días. Al completarla, los días siguientes son de descanso; puedes adelantarla y el contador se reinicia.</item>
+    </plurals>
+    <string name="routine_interval_decrease">Menos días</string>
+    <string name="routine_interval_increase">Más días</string>
+    <string name="routine_done">Hecho</string>
+    <string name="routine_not_done">Pendiente</string>
+    <string name="routine_mark_done">Marcar como hecha</string>
+    <string name="routine_unmark_done">Desmarcar</string>
+    <string name="routine_start_timer">Iniciar temporizador</string>
+    <string name="routine_add_progress">Añadir progreso</string>
+    <string name="routines_today_all_clear">Nada obligatorio hoy</string>
+    <string name="routines_today_all_clear_body">Puedes adelantar cualquiera de las rutinas de abajo.</string>
+    <string name="routines_optional_section">Descanso y otros días (%1$d)</string>
+    <string name="routines_grace_day_banner">Hoy es un día exento: nada penaliza.</string>
+    <string name="routine_next_due_tomorrow">Toca mañana</string>
+    <plurals name="routine_next_due_in">
+        <item quantity="one">Toca en %1$d día</item>
+        <item quantity="other">Toca en %1$d días</item>
+    </plurals>
+    <string name="routine_next_due_on">Toca el %1$s</string>
+    <string name="routine_entry_total">Total del día</string>
+    <string name="routine_entry_target">Objetivo</string>
+    <string name="routine_entry_minutes_hint">Minutos</string>
+    <string name="routine_entry_add_minutes">+%1$d min</string>
+    <string name="routine_entry_add_units">+%1$s</string>
+    <string name="routine_week_cell">%1$s, %2$s</string>
+    <string name="day_status_completed">cumplido</string>
+    <string name="day_status_partial">parcial</string>
+    <string name="day_status_failed">fallido</string>
+    <string name="day_status_pending">pendiente</string>
+    <string name="day_status_not_applicable">no aplica</string>
+
+    <!-- Temporizador -->
+    <string name="timer_today_progress">Hoy: %1$s de %2$s</string>
+    <string name="timer_start">Iniciar</string>
+    <string name="timer_pause">Pausar</string>
+    <string name="timer_finish">Terminar y guardar</string>
+    <string name="timer_exit_title">¿Guardar la sesión?</string>
+    <string name="timer_exit_body">Llevas %1$s en esta sesión.</string>
+    <string name="timer_target_reached">¡Objetivo alcanzado!</string>
+
+    <!-- Contadores -->
+    <string name="counter_editor_new">Nuevo contador</string>
+    <string name="counter_editor_edit">Editar contador</string>
+    <string name="counter_start_title">Inicio</string>
+    <string name="counter_start_time">Hora</string>
+    <string name="counter_start_future">El inicio no puede estar en el futuro.</string>
+    <string name="counter_resettable_title">Modo abstinencia</string>
+    <string name="counter_resettable_summary">Añade un botón de reinicio y guarda el historial de intentos y tu récord.</string>
+    <string name="counter_reset">Reiniciar</string>
+    <string name="counter_reset_title">¿Reiniciar «%1$s»?</string>
+    <string name="counter_reset_body">El intento actual (%1$s) se guardará en el historial y el contador volverá a cero.</string>
+    <string name="counter_reset_note">Nota (opcional)</string>
+    <string name="counter_record">Récord: %1$s</string>
+    <string name="counter_since">Desde el %1$s a las %2$s</string>
+    <string name="counter_history_title">Historial de intentos</string>
+    <string name="counter_history_empty">Aún no hay intentos terminados.</string>
+    <string name="counter_history_range">%1$s → %2$s</string>
+    <string name="counter_undo_reset">Deshacer último reinicio</string>
+    <string name="counter_undo_reset_body">El contador volverá a la fecha de inicio anterior y se eliminará el último intento del historial.</string>
+    <string name="counter_clock">%1$02d:%2$02d:%3$02d</string>
+    <string name="counter_open_detail">Ver detalle</string>
+    <plurals name="unit_years">
+        <item quantity="one">año</item>
+        <item quantity="other">años</item>
+    </plurals>
+    <plurals name="unit_months">
+        <item quantity="one">mes</item>
+        <item quantity="other">meses</item>
+    </plurals>
+    <plurals name="unit_days">
+        <item quantity="one">día</item>
+        <item quantity="other">días</item>
+    </plurals>
 </resources>

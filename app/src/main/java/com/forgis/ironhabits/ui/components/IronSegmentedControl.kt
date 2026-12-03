@@ -37,6 +37,7 @@ fun IronSegmentedControl(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val haptics = LocalHaptics.current
@@ -58,7 +59,11 @@ fun IronSegmentedControl(
                 label = "segmentThumb",
             )
             val text by animateColorAsState(
-                if (selected) colors.onSurface else colors.onSurfaceVariant,
+                when {
+                    !enabled && !selected -> colors.outline
+                    selected -> colors.onSurface
+                    else -> colors.onSurfaceVariant
+                },
                 tween(160),
                 label = "segmentText",
             )
@@ -69,7 +74,7 @@ fun IronSegmentedControl(
                     .fillMaxWidth()
                     .clip(ThumbShape)
                     .background(thumb)
-                    .selectable(selected = selected, role = Role.Tab) {
+                    .selectable(selected = selected, enabled = enabled, role = Role.Tab) {
                         if (!selected) {
                             haptics.perform(HapticEvent.SELECTION)
                             onSelect(index)

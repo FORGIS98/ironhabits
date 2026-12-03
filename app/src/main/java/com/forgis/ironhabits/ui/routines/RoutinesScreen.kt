@@ -1,16 +1,75 @@
 package com.forgis.ironhabits.ui.routines
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.forgis.ironhabits.R
+import com.forgis.ironhabits.domain.routine.DayRequirement
+import com.forgis.ironhabits.domain.routine.DayStatus
+import com.forgis.ironhabits.domain.routine.MeasureType
+import com.forgis.ironhabits.domain.routine.Routine
+import com.forgis.ironhabits.domain.routine.RoutineDayResult
 import com.forgis.ironhabits.ui.components.EmptyState
+import com.forgis.ironhabits.ui.components.IronCard
 import com.forgis.ironhabits.ui.components.SegmentedScreen
+import com.forgis.ironhabits.ui.format.Formats
+import com.forgis.ironhabits.ui.format.routineProgressText
+import com.forgis.ironhabits.ui.haptics.LocalHaptics
+import com.forgis.ironhabits.ui.theme.SemanticColors
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 enum class RoutinesView(@StringRes val label: Int) {
     TODAY(R.string.routines_view_today),
@@ -18,20 +77,377 @@ enum class RoutinesView(@StringRes val label: Int) {
 }
 
 @Composable
-fun RoutinesScreen(modifier: Modifier = Modifier) {
+fun RoutinesScreen(
+    onEdit: (Long) -> Unit,
+    onStartTimer: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: RoutinesViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptics = LocalHaptics.current
+    LaunchedEffect(viewModel) { viewModel.haptics.collect(haptics::perform) }
+
     var view by rememberSaveable { mutableStateOf(RoutinesView.TODAY) }
+    // Entry sheet target, kept as primitives so it survives configuration changes.
+    var entryRoutineId by rememberSaveable { mutableLongStateOf(NONE) }
+    var entryEpochDay by rememberSaveable { mutableLongStateOf(0L) }
+
+    val openEntry: (Routine, LocalDate) -> Unit = { routine, date ->
+        if (routine.measureType == MeasureType.BOOLEAN) {
+            viewModel.toggleBoolean(routine, date)
+        } else {
+            entryRoutineId = routine.id
+            entryEpochDay = date.toEpochDay()
+        }
+    }
+
+    if (state.loading) return
+    if (state.isEmpty) {
+        EmptyState(
+            icon = R.drawable.ic_checklist,
+            title = stringResource(R.string.routines_empty_title),
+            body = stringResource(R.string.routines_empty_body),
+            modifier = modifier,
+        )
+        return
+    }
+
     SegmentedScreen(
         views = RoutinesView.entries,
         selected = view,
         label = { stringResource(it.label) },
         onSelect = { view = it },
         modifier = modifier,
-    ) {
-        // Both views share the same empty state until routines exist.
-        EmptyState(
-            icon = R.drawable.ic_checklist,
-            title = stringResource(R.string.routines_empty_title),
-            body = stringResource(R.string.routines_empty_body),
+    ) { current ->
+        when (current) {
+            RoutinesView.TODAY -> TodayView(
+                state = state,
+                onLog = { openEntry(it, state.today!!) },
+                onAction = { routine ->
+                    if (routine.measureType == MeasureType.DURATION) onStartTimer(routine.id) else openEntry(routine, state.today!!)
+                },
+                onEdit = onEdit,
+            )
+            RoutinesView.WEEKLY -> WeeklyView(state = state, onCell = openEntry, onEdit = onEdit)
+        }
+    }
+
+    val entryRoutine = state.week.firstOrNull { it.routine.id == entryRoutineId }?.routine
+    if (entryRoutine != null) {
+        val date = LocalDate.ofEpochDay(entryEpochDay)
+        RoutineEntrySheet(
+            routine = entryRoutine,
+            date = date,
+            today = state.today!!,
+            currentValue = state.valueOf(entryRoutine.id, date),
+            onDismiss = { entryRoutineId = NONE },
+            onSave = { value ->
+                entryRoutineId = NONE
+                viewModel.setValue(entryRoutine, date, value)
+            },
         )
     }
+}
+
+private const val NONE = -1L
+
+// --- Hoy ------------------------------------------------------------------------------------------
+
+@Composable
+private fun TodayView(
+    state: RoutinesUiState,
+    onLog: (Routine) -> Unit,
+    onAction: (Routine) -> Unit,
+    onEdit: (Long) -> Unit,
+) {
+    var optionalExpanded by rememberSaveable { mutableStateOf(false) }
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (state.isGraceDay) {
+            item(key = "grace") { InfoBanner(stringResource(R.string.routines_grace_day_banner)) }
+        }
+        if (state.due.isEmpty()) {
+            item(key = "clear") {
+                InfoBanner(
+                    stringResource(R.string.routines_today_all_clear),
+                    stringResource(R.string.routines_today_all_clear_body).takeIf { state.optional.isNotEmpty() },
+                )
+            }
+        }
+        todayItems(state.due, state.today!!, dimmed = false, onLog, onAction, onEdit)
+        if (state.optional.isNotEmpty()) {
+            item(key = "optionalHeader") {
+                val rotation by animateFloatAsState(if (optionalExpanded) 0f else -90f, label = "chevron")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable { optionalExpanded = !optionalExpanded }
+                        .padding(vertical = 12.dp, horizontal = 4.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.routines_optional_section, state.optional.size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_expand_more),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.graphicsLayer { rotationZ = rotation },
+                    )
+                }
+            }
+            if (optionalExpanded) todayItems(state.optional, state.today, dimmed = true, onLog, onAction, onEdit)
+        }
+    }
+}
+
+private fun LazyListScope.todayItems(
+    items: List<RoutineTodayUi>,
+    today: LocalDate,
+    dimmed: Boolean,
+    onLog: (Routine) -> Unit,
+    onAction: (Routine) -> Unit,
+    onEdit: (Long) -> Unit,
+) {
+    items(items, key = { "today-${it.routine.id}" }) { item ->
+        RoutineTodayCard(
+            item = item,
+            today = today,
+            dimmed = dimmed,
+            onLog = { onLog(item.routine) },
+            onAction = { onAction(item.routine) },
+            onEdit = { onEdit(item.routine.id) },
+            modifier = Modifier.animateItem(),
+        )
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RoutineTodayCard(
+    item: RoutineTodayUi,
+    today: LocalDate,
+    dimmed: Boolean,
+    onLog: () -> Unit,
+    onAction: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val routine = item.routine
+    val status = item.result.status
+    val barColor by animateColorAsState(progressColor(status, colors.primary), label = "routineProgress")
+    val progress by animateFloatAsState(item.result.ratio.toFloat().coerceIn(0f, 1f), label = "routineRatio")
+    IronCard(modifier.fillMaxWidth().alpha(if (dimmed && status != DayStatus.COMPLETED) 0.75f else 1f)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .combinedClickable(
+                    onClickLabel = stringResource(R.string.routine_add_progress),
+                    onClick = onLog,
+                    onLongClickLabel = stringResource(R.string.action_edit),
+                    onLongClick = onEdit,
+                )
+                .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(routine.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    secondaryLine(item, today),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                if (routine.measureType != MeasureType.BOOLEAN) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        color = barColor,
+                        trackColor = colors.surfaceContainerHighest,
+                        strokeCap = StrokeCap.Round,
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(5.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            RoutineActionButton(routine, status, onAction)
+        }
+    }
+}
+
+@Composable
+private fun secondaryLine(item: RoutineTodayUi, today: LocalDate): String {
+    val progress = routineProgressText(item.routine, item.result.value)
+    val next = item.nextDue
+    if (item.result.requirement == DayRequirement.REQUIRED || item.result.status == DayStatus.COMPLETED || next == null) {
+        return progress
+    }
+    val days = ChronoUnit.DAYS.between(today, next)
+    val due = when {
+        days == 1L -> stringResource(R.string.routine_next_due_tomorrow)
+        days in 2..6 -> pluralStringResource(R.plurals.routine_next_due_in, days.toInt(), days.toInt())
+        else -> stringResource(R.string.routine_next_due_on, next.format(Formats.ShortDate))
+    }
+    return if (item.routine.measureType == MeasureType.BOOLEAN) due else "$progress · $due"
+}
+
+@Composable
+private fun RoutineActionButton(routine: Routine, status: DayStatus, onAction: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    when (routine.measureType) {
+        MeasureType.BOOLEAN -> {
+            val done = status == DayStatus.COMPLETED
+            val background by animateColorAsState(if (done) SemanticColors.Completed else Color.Transparent, label = "check")
+            IconButton(onClick = onAction) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(background)
+                        .border(2.dp, if (done) SemanticColors.Completed else colors.outline, CircleShape),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_check),
+                        contentDescription = stringResource(if (done) R.string.routine_unmark_done else R.string.routine_mark_done),
+                        tint = if (done) colors.onSurface else colors.outline,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+        MeasureType.DURATION -> FilledTonalIconButton(onClick = onAction) {
+            Icon(painterResource(R.drawable.ic_play_arrow), stringResource(R.string.routine_start_timer))
+        }
+        MeasureType.QUANTITY -> FilledTonalIconButton(onClick = onAction) {
+            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routine_add_progress))
+        }
+    }
+}
+
+@Composable
+private fun InfoBanner(title: String, body: String? = null) {
+    IronCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            if (body != null) {
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private fun progressColor(status: DayStatus, accent: Color): Color = when (status) {
+    DayStatus.COMPLETED, DayStatus.PARTIAL, DayStatus.FAILED -> SemanticColors.statusColor(status)
+    DayStatus.PENDING, DayStatus.NOT_APPLICABLE -> accent
+}
+
+// --- Semanal --------------------------------------------------------------------------------------
+
+@Composable
+private fun WeeklyView(
+    state: RoutinesUiState,
+    onCell: (Routine, LocalDate) -> Unit,
+    onEdit: (Long) -> Unit,
+) {
+    val initials = stringArrayResource(R.array.weekday_initials)
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(state.week, key = { "week-${it.routine.id}" }) { row ->
+            IronCard(Modifier.fillMaxWidth().animateItem()) {
+                Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 14.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MaterialTheme.shapes.small)
+                            .clickable(onClickLabel = stringResource(R.string.action_edit)) { onEdit(row.routine.id) }
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            row.routine.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "${row.completedCount}/${row.requiredCount}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.days.forEach { day ->
+                            WeekCell(
+                                day = day,
+                                initial = initials[day.date.dayOfWeek.value - 1],
+                                isToday = day.date == state.today,
+                                onClick = { onCell(row.routine, day.date) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekCell(
+    day: RoutineDayResult,
+    initial: String,
+    isToday: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val enabled = day.requirement != DayRequirement.BEFORE_START
+    val fill by animateColorAsState(SemanticColors.statusColor(day.status), label = "weekCell")
+    val statusLabel = stringResource(statusLabel(day.status))
+    val description = stringResource(R.string.routine_week_cell, day.date.format(Formats.ShortDate), statusLabel)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        Text(
+            initial,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isToday) colors.primary else colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(MaterialTheme.shapes.small)
+                .background(fill)
+                .then(if (isToday) Modifier.border(1.5.dp, colors.primary, MaterialTheme.shapes.small) else Modifier)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = description }
+                .alpha(if (enabled) 1f else 0.35f),
+        ) {
+            Text(
+                day.date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = SemanticColors.contentOn(fill),
+            )
+        }
+    }
+}
+
+private fun statusLabel(status: DayStatus): Int = when (status) {
+    DayStatus.COMPLETED -> R.string.day_status_completed
+    DayStatus.PARTIAL -> R.string.day_status_partial
+    DayStatus.FAILED -> R.string.day_status_failed
+    DayStatus.PENDING -> R.string.day_status_pending
+    DayStatus.NOT_APPLICABLE -> R.string.day_status_not_applicable
 }

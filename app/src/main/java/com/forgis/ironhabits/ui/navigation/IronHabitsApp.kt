@@ -5,6 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -24,26 +26,23 @@ import androidx.navigation.compose.rememberNavController
 import com.forgis.ironhabits.ui.analytics.AnalyticsScreen
 import com.forgis.ironhabits.ui.components.IronBottomBar
 import com.forgis.ironhabits.ui.components.IronTopBar
+import com.forgis.ironhabits.ui.counters.CounterDetailScreen
+import com.forgis.ironhabits.ui.counters.CounterEditorScreen
 import com.forgis.ironhabits.ui.counters.CountersScreen
 import com.forgis.ironhabits.ui.haptics.HapticEvent
 import com.forgis.ironhabits.ui.haptics.LocalHaptics
+import com.forgis.ironhabits.ui.impulses.ImpulseEditorScreen
 import com.forgis.ironhabits.ui.impulses.ImpulsesScreen
+import com.forgis.ironhabits.ui.routines.RoutineEditorScreen
+import com.forgis.ironhabits.ui.routines.RoutineTimerScreen
 import com.forgis.ironhabits.ui.routines.RoutinesScreen
 import com.forgis.ironhabits.ui.settings.SettingsScreen
 
 private const val FADE_MS = 180
 
-/**
- * Root composable: shared top bar + bottom bar for the four tabs, full-screen Settings.
- *
- * @param onAdd invoked by the top-bar `+` of the current tab; `null` hides the action.
- * Creation flows are attached in Phase 3.
- */
+/** Root composable: shared top bar + bottom bar for the four tabs; editors and details are full screen. */
 @Composable
-fun IronHabitsApp(
-    navController: NavHostController = rememberNavController(),
-    onAdd: ((TopLevelDestination) -> Unit)? = null,
-) {
+fun IronHabitsApp(navController: NavHostController = rememberNavController()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     // Before the graph is attached the start tab is implied, avoiding a frame without bars.
@@ -55,8 +54,8 @@ fun IronHabitsApp(
             currentTab?.let { tab ->
                 IronTopBar(
                     title = tab.label,
-                    addLabel = tab.addLabel.takeIf { onAdd != null },
-                    onAdd = { onAdd?.invoke(tab) },
+                    addLabel = tab.addLabel,
+                    onAdd = { navController.navigateToCreate(tab) },
                     onSettings = { navController.navigate(SettingsRoute) { launchSingleTop = true } },
                 )
             }
@@ -82,17 +81,55 @@ fun IronHabitsApp(
             enterTransition = { fadeIn(tween(FADE_MS)) },
             exitTransition = { fadeOut(tween(FADE_MS)) },
         ) {
-            composable<ImpulsesRoute> { ImpulsesScreen() }
-            composable<RoutinesRoute> { RoutinesScreen() }
-            composable<CountersRoute> { CountersScreen() }
+            val back: () -> Unit = { navController.popBackStack() }
+
+            composable<ImpulsesRoute> {
+                ImpulsesScreen(onEdit = { navController.navigate(ImpulseEditorRoute(it)) })
+            }
+            composable<RoutinesRoute> {
+                RoutinesScreen(
+                    onEdit = { navController.navigate(RoutineEditorRoute(it)) },
+                    onStartTimer = { navController.navigate(RoutineTimerRoute(it)) },
+                )
+            }
+            composable<CountersRoute> {
+                CountersScreen(onOpen = { navController.navigate(CounterDetailRoute(it)) })
+            }
             composable<AnalyticsRoute> { AnalyticsScreen() }
-            composable<SettingsRoute>(
-                enterTransition = { slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(260)) },
-                popExitTransition = { slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(220)) },
-            ) {
-                SettingsScreen(onBack = { navController.popBackStack() })
+
+            composable<SettingsRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                SettingsScreen(onBack = back)
+            }
+            composable<ImpulseEditorRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
+                ImpulseEditorScreen(onDone = back)
+            }
+            composable<RoutineEditorRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
+                RoutineEditorScreen(onDone = back)
+            }
+            composable<RoutineTimerRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
+                RoutineTimerScreen(onDone = back)
+            }
+            composable<CounterEditorRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
+                CounterEditorScreen(onDone = back)
+            }
+            composable<CounterDetailRoute>(enterTransition = { slideIn() }, popExitTransition = { slideOut() }) {
+                CounterDetailScreen(onBack = back, onEdit = { navController.navigate(CounterEditorRoute(it)) })
             }
         }
+    }
+}
+
+private fun slideIn() = slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(260))
+private fun slideOut() = slideOutHorizontally(tween(220)) { it / 3 } + fadeOut(tween(220))
+private fun riseIn() = slideInVertically(tween(280)) { it / 8 } + fadeIn(tween(220))
+private fun sinkOut() = slideOutVertically(tween(220)) { it / 8 } + fadeOut(tween(180))
+
+private fun NavHostController.navigateToCreate(tab: TopLevelDestination) {
+    when (tab) {
+        TopLevelDestination.IMPULSES -> navigate(ImpulseEditorRoute())
+        TopLevelDestination.ROUTINES -> navigate(RoutineEditorRoute())
+        TopLevelDestination.COUNTERS -> navigate(CounterEditorRoute())
+        TopLevelDestination.ANALYTICS -> Unit
     }
 }
 

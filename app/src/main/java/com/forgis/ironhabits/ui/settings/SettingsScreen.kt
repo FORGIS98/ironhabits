@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,12 +23,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.forgis.ironhabits.R
+import com.forgis.ironhabits.ui.components.IronTimePickerDialog
 import com.forgis.ironhabits.ui.haptics.HapticEvent
 import com.forgis.ironhabits.ui.haptics.LocalHaptics
 import com.forgis.ironhabits.ui.theme.IronHabitsTheme
@@ -131,7 +127,8 @@ private fun SettingsContent(
     }
 
     if (showDayStartPicker) {
-        DayStartPickerDialog(
+        IronTimePickerDialog(
+            title = stringResource(R.string.settings_day_start_dialog_title),
             initial = state.dayStart,
             onDismiss = { showDayStartPicker = false },
             onConfirm = {
@@ -186,43 +183,6 @@ private fun SettingsRow(
         }
         Spacer(Modifier.width(16.dp))
         trailing()
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DayStartPickerDialog(
-    initial: LocalTime,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalTime) -> Unit,
-) {
-    val pickerState = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-    val colors = MaterialTheme.colorScheme
-    BasicAlertDialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceContainerHigh) {
-            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    stringResource(R.string.settings_day_start_dialog_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
-                )
-                TimePicker(
-                    state = pickerState,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = colors.surfaceContainerHighest,
-                        selectorColor = colors.primary,
-                        timeSelectorSelectedContainerColor = colors.primaryContainer,
-                        timeSelectorUnselectedContainerColor = colors.surfaceContainerHighest,
-                    ),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
-                    TextButton(onClick = { onConfirm(LocalTime.of(pickerState.hour, pickerState.minute)) }) {
-                        Text(stringResource(R.string.action_accept))
-                    }
-                }
-            }
-        }
     }
 }
 

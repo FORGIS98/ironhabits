@@ -67,4 +67,34 @@ interface CounterDao {
         )
         return true
     }
+
+    @Query("SELECT * FROM counters WHERE id = :id")
+    fun observeCounter(id: Long): Flow<CounterEntity?>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM counters")
+    suspend fun nextSortOrder(): Int
+
+    @Query("SELECT * FROM counter_attempts WHERE counterId = :counterId ORDER BY endTimestamp DESC, id DESC LIMIT 1")
+    suspend fun getLatestAttempt(counterId: Long): CounterAttemptEntity?
+
+    @Query("DELETE FROM counter_attempts WHERE id = :id")
+    suspend fun deleteAttempt(id: Long)
+
+    @Query("SELECT COALESCE(MAX(durationMillis), 0) FROM counter_attempts WHERE counterId = :counterId")
+    suspend fun maxAttemptDuration(counterId: Long): Long
+
+    /** Reverts the latest reset (mistaken tap): restores its start and recomputes the record. */
+    @Transaction
+    suspend fun undoLastReset(counterId: Long): Boolean {
+        val counter = getCounter(counterId) ?: return false
+        val attempt = getLatestAttempt(counterId) ?: return false
+        deleteAttempt(attempt.id)
+        updateCounter(
+            counter.copy(
+                startedAt = attempt.startTimestamp,
+                bestDurationMillis = maxAttemptDuration(counterId),
+            ),
+        )
+        return true
+    }
 }

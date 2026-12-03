@@ -11,6 +11,23 @@ import kotlinx.serialization.Serializable
 @Serializable data object AnalyticsRoute
 @Serializable data object SettingsRoute
 
+/** Full-screen create/edit. `habitId == NEW` creates a new habit. */
+@Serializable data class ImpulseEditorRoute(val habitId: Long = NEW) {
+    companion object { const val NEW = 0L }
+}
+
+@Serializable data class RoutineEditorRoute(val routineId: Long = NEW) {
+    companion object { const val NEW = 0L }
+}
+
+@Serializable data class RoutineTimerRoute(val routineId: Long)
+
+@Serializable data class CounterEditorRoute(val counterId: Long = NEW) {
+    companion object { const val NEW = 0L }
+}
+
+@Serializable data class CounterDetailRoute(val counterId: Long)
+
 /** The four bottom-bar tabs. [addLabel] is non-null for tabs whose top bar offers a `+` action. */
 enum class TopLevelDestination(
     val route: Any,

@@ -50,7 +50,7 @@ interface RoutineDao {
     @Transaction
     suspend fun addProgress(routineId: Long, date: LocalDate, delta: Double, now: Instant) {
         val current = getEntry(routineId, date)?.value ?: 0.0
-        upsertEntry(RoutineEntryEntity(routineId, date, (current + delta).coerceAtLeast(0.0), now))
+        setValue(routineId, date, current + delta, now)
     }
 
     @Query(
@@ -73,4 +73,16 @@ interface RoutineDao {
             "WHERE routineId = :routineId AND logicalDate < :date AND value >= :target",
     )
     suspend fun getLastCompletionBefore(routineId: Long, date: LocalDate, target: Double): LocalDate?
+
+    @Query("SELECT value FROM routine_entries WHERE routineId = :routineId AND logicalDate = :date")
+    fun observeValue(routineId: Long, date: LocalDate): Flow<Double?>
+
+    /** Sets the day's total; a non-positive value removes the entry. */
+    @Transaction
+    suspend fun setValue(routineId: Long, date: LocalDate, value: Double, now: Instant) {
+        if (value <= 0.0) deleteEntry(routineId, date) else upsertEntry(RoutineEntryEntity(routineId, date, value, now))
+    }
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM routines")
+    suspend fun nextSortOrder(): Int
 }

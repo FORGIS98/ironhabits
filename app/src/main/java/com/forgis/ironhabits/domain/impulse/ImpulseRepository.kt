@@ -1,0 +1,47 @@
+package com.forgis.ironhabits.domain.impulse
+
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+data class ImpulseHabit(
+    val id: Long,
+    val name: String,
+    val description: String?,
+    val polarity: ImpulsePolarity,
+    val createdOn: LocalDate,
+    val sortOrder: Int,
+)
+
+data class ImpulseHabitDraft(
+    val name: String,
+    val description: String?,
+    val polarity: ImpulsePolarity,
+)
+
+interface ImpulseRepository {
+    fun observeHabits(): Flow<List<ImpulseHabit>>
+    suspend fun getHabits(): List<ImpulseHabit>
+    suspend fun getHabit(id: Long): ImpulseHabit?
+
+    /** Creates the habit with `createdOn` = current logical date. */
+    suspend fun create(draft: ImpulseHabitDraft): Long
+    suspend fun update(id: Long, draft: ImpulseHabitDraft)
+    suspend fun delete(id: Long)
+
+    /** Records a tap now, attributed to the current logical date. */
+    suspend fun recordTap(habitId: Long, direction: ImpulseDirection)
+
+    /** Removes the latest tap of [direction] on the current logical date. */
+    suspend fun undoLastTap(habitId: Long, direction: ImpulseDirection): Boolean
+
+    /** Per habit, per logical date counts within `[from, to]`. */
+    fun observeCountsBetween(from: LocalDate, to: LocalDate): Flow<Map<Long, Map<LocalDate, DailyImpulseCount>>>
+    suspend fun getDailyCounts(habitId: Long, from: LocalDate, to: LocalDate): Map<LocalDate, DailyImpulseCount>
+
+    /** Latest closed-day snapshot of every habit that has one. */
+    fun observeLatestSnapshots(): Flow<Map<Long, ImpulseDaySnapshot>>
+    suspend fun getLatestSnapshot(habitId: Long): ImpulseDaySnapshot?
+
+    /** Deletes snapshots on/after [from] and stores [snapshots] atomically. */
+    suspend fun replaceSnapshotsFrom(habitId: Long, from: LocalDate, snapshots: List<ImpulseDaySnapshot>)
+}
