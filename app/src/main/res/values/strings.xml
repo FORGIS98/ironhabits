@@ -1,3 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ironhabits</string>
+    <string name="app_name">IronHabits</string>
+
+    <!-- Navegación principal -->
+    <string name="tab_impulses">Impulsos</string>
+    <string name="tab_routines">Rutinas</string>
+    <string name="tab_counters">Contadores</string>
+    <string name="tab_analytics">Análisis</string>
+
+    <!-- Acciones -->
+    <string name="action_settings">Ajustes</string>
+    <string name="action_back">Volver</string>
+    <string name="action_add_impulse">Nuevo impulso</string>
+    <string name="action_add_routine">Nueva rutina</string>
+    <string name="action_add_counter">Nuevo contador</string>
+    <string name="action_accept">Aceptar</string>
+    <string name="action_cancel">Cancelar</string>
+
+    <!-- Selectores segmentados -->
+    <string name="routines_view_today">Hoy</string>
+    <string name="routines_view_weekly">Semanal</string>
+    <string name="analytics_view_impulses">Impulsos</string>
+    <string name="analytics_view_heatmaps">Heatmaps</string>
+    <string name="analytics_view_calendar">Calendario</string>
+
+    <!-- Estados vacíos -->
+    <string name="impulses_empty_title">Aún no tienes impulsos</string>
+    <string name="impulses_empty_body">Registra con + y − los hábitos que quieres reforzar o frenar. Su color reflejará tu tendencia reciente.</string>
+    <string name="routines_empty_title">Aún no tienes rutinas</string>
+    <string name="routines_empty_body">Crea hábitos programados: todos los días, ciertos días de la semana o una vez cada N días.</string>
+    <string name="counters_empty_title">Aún no tienes contadores</string>
+    <string name="counters_empty_body">Mide el tiempo transcurrido desde un momento importante o lleva la cuenta de una racha de abstinencia.</string>
+    <string name="analytics_impulses_empty_title">Sin evolución todavía</string>
+    <string name="analytics_impulses_empty_body">La tendencia de cada impulso aparecerá aquí cuando se cierre su primer día completo.</string>
+    <string name="analytics_heatmaps_empty_title">Sin mapas de actividad</string>
+    <string name="analytics_heatmaps_empty_body">Crea una rutina para ver su cuadrícula de cumplimiento y sus rachas.</string>
+    <string name="analytics_calendar_empty_title">Calendario vacío</string>
+    <string name="analytics_calendar_empty_body">Cada día se coloreará según el cumplimiento de tus rutinas obligatorias.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_day_start_title">Inicio del día</string>
+    <string name="settings_day_start_summary">Lo que registres antes de esta hora contará para el día anterior. Los registros ya guardados no se mueven.</string>
+    <string name="settings_day_start_dialog_title">Hora de inicio del día</string>
+    <string name="settings_haptics_title">Vibración</string>
+    <string name="settings_haptics_summary">Respuesta háptica al registrar hábitos.</string>
 </resources>

@@ -1,58 +1,61 @@
 package com.forgis.ironhabits.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import com.forgis.ironhabits.ui.haptics.Haptics
+import com.forgis.ironhabits.ui.haptics.LocalHaptics
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+/** Fixed dark scheme. Dynamic colour is deliberately off: the brand palette is the identity. */
+private val IronColorScheme = darkColorScheme(
+    primary = IronPalette.Accent,
+    onPrimary = IronPalette.OnAccent,
+    primaryContainer = IronPalette.AccentContainer,
+    onPrimaryContainer = IronPalette.OnAccentContainer,
+    inversePrimary = IronPalette.OnAccent,
+    secondary = IronPalette.TextSecondary,
+    onSecondary = IronPalette.Background,
+    secondaryContainer = IronPalette.AccentContainer,
+    onSecondaryContainer = IronPalette.OnAccentContainer,
+    tertiary = IronPalette.ScorePositive,
+    onTertiary = IronPalette.TextPrimary,
+    background = IronPalette.Background,
+    onBackground = IronPalette.TextPrimary,
+    surface = IronPalette.Background,
+    onSurface = IronPalette.TextPrimary,
+    surfaceVariant = IronPalette.Surface,
+    onSurfaceVariant = IronPalette.TextSecondary,
+    surfaceTint = IronPalette.Accent,
+    surfaceBright = IronPalette.SurfaceHighest,
+    surfaceDim = IronPalette.Background,
+    surfaceContainerLowest = IronPalette.SurfaceLowest,
+    surfaceContainerLow = IronPalette.SurfaceLow,
+    surfaceContainer = IronPalette.Surface,
+    surfaceContainerHigh = IronPalette.SurfaceHigh,
+    surfaceContainerHighest = IronPalette.SurfaceHighest,
+    inverseSurface = IronPalette.TextPrimary,
+    inverseOnSurface = IronPalette.Background,
+    outline = IronPalette.BorderStrong,
+    outlineVariant = IronPalette.Border,
+    error = IronPalette.Error,
+    onError = IronPalette.OnError,
+    errorContainer = IronPalette.ScoreNegative,
+    onErrorContainer = IronPalette.TextPrimary,
+    scrim = IronPalette.SurfaceLowest,
 )
 
 @Composable
-fun IronhabitsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+fun IronHabitsTheme(
+    haptics: Haptics = Haptics.None,
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    CompositionLocalProvider(LocalHaptics provides haptics) {
+        MaterialTheme(
+            colorScheme = IronColorScheme,
+            typography = IronTypography,
+            shapes = IronShapes,
+            content = content,
+        )
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }
