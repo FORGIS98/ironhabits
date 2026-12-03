@@ -310,7 +310,7 @@
     <string name="about_description">IronHabits es un registro de hábitos minimalista: impulsos con memoria, rutinas con objetivos y contadores de tiempo.</string>
     <string name="about_privacy">Todo se guarda solo en tu teléfono. Sin cuentas, sin anuncios y sin conexión a internet.</string>
     <string name="about_support">Invítame a un café</string>
-    <string name="about_support_url" translatable="false">https://buymeacoffee.com/forgis98</string>
+    <string name="about_support_url" translatable="false">https://ko-fi.com/forgis98</string>
 
     <!-- Días exentos -->
     <string name="grace_title">Días exentos</string>
