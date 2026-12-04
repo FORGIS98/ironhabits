@@ -104,7 +104,7 @@ private fun ImpulsesContent(
     }
 }
 
-/** Habitica-style card: `+` button · title and recent counts · `-` button, tinted by the live score. */
+/** Habitica-style card: `-` button · title and recent counts · `+` button, tinted by the live score. */
 @Composable
 private fun ImpulseCard(
     item: ImpulseCardUi,
@@ -117,8 +117,8 @@ private fun ImpulseCard(
     IronCard(modifier.fillMaxWidth()) {
         Row(Modifier.height(IntrinsicSize.Min).heightIn(min = 84.dp)) {
             ImpulseButton(
-                direction = ImpulseDirection.POSITIVE,
-                enabled = item.positiveEnabled,
+                direction = ImpulseDirection.NEGATIVE,
+                enabled = item.negativeEnabled,
                 color = scoreColor,
                 onTap = onTap,
                 onUndo = onUndo,
@@ -151,8 +151,8 @@ private fun ImpulseCard(
                 ScoreBar(item.score, scoreColor, Modifier.padding(top = 8.dp))
             }
             ImpulseButton(
-                direction = ImpulseDirection.NEGATIVE,
-                enabled = item.negativeEnabled,
+                direction = ImpulseDirection.POSITIVE,
+                enabled = item.positiveEnabled,
                 color = scoreColor,
                 onTap = onTap,
                 onUndo = onUndo,

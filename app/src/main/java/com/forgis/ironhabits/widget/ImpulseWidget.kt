@@ -108,10 +108,10 @@ private fun ImpulseRow(item: ImpulseWidgetItem, todayLabel: String) {
     val scoreColor = SemanticColors.scoreColor(item.score)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
         WidgetButton(
-            label = "+",
+            label = "−",
             color = scoreColor,
-            action = tap(item.id, ImpulseDirection.POSITIVE).takeIf { item.polarity != ImpulsePolarity.NEGATIVE_ONLY },
-            contentDescription = "${item.name} +1",
+            action = tap(item.id, ImpulseDirection.NEGATIVE).takeIf { item.polarity != ImpulsePolarity.POSITIVE_ONLY },
+            contentDescription = "${item.name} \u22121",
         )
         Spacer(GlanceModifier.width(10.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
@@ -128,10 +128,10 @@ private fun ImpulseRow(item: ImpulseWidgetItem, todayLabel: String) {
         }
         Spacer(GlanceModifier.width(10.dp))
         WidgetButton(
-            label = "−",
+            label = "+",
             color = scoreColor,
-            action = tap(item.id, ImpulseDirection.NEGATIVE).takeIf { item.polarity != ImpulsePolarity.POSITIVE_ONLY },
-            contentDescription = "${item.name} \u22121",
+            action = tap(item.id, ImpulseDirection.POSITIVE).takeIf { item.polarity != ImpulsePolarity.NEGATIVE_ONLY },
+            contentDescription = "${item.name} +1",
         )
     }
 }
