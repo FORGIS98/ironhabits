@@ -28,7 +28,7 @@
     <string name="impulses_empty_title">Aún no tienes impulsos</string>
     <string name="impulses_empty_body">Registra con + y − los hábitos que quieres reforzar o frenar. Su color reflejará tu tendencia reciente.</string>
     <string name="routines_empty_title">Aún no tienes rutinas</string>
-    <string name="routines_empty_body">Crea hábitos programados: todos los días, ciertos días de la semana o una vez cada N días.</string>
+    <string name="routines_empty_body">Crea hábitos programados: todos los días, ciertos días de la semana o un número de veces cada N días.</string>
     <string name="counters_empty_title">Aún no tienes contadores</string>
     <string name="counters_empty_body">Mide el tiempo transcurrido desde un momento importante o lleva la cuenta de una racha de abstinencia.</string>
     <string name="analytics_impulses_empty_title">Sin evolución todavía</string>
@@ -119,6 +119,11 @@
         <item quantity="one">Una vez cada %1$d día.</item>
         <item quantity="other">Una vez cada %1$d días. Al completarla, los días siguientes son de descanso; puedes adelantarla y el contador se reinicia.</item>
     </plurals>
+    <string name="routine_interval_times_desc">Al menos %1$d veces en cualquier periodo de %2$d días seguidos. Solo toca cuando sin hacerla hoy no llegarías al objetivo; puedes hacerla más veces y cuentan para los días siguientes.</string>
+    <string name="routine_interval_times_label">Veces</string>
+    <string name="routine_interval_days_label">Cada (días)</string>
+    <string name="routine_interval_times_decrease">Menos veces</string>
+    <string name="routine_interval_times_increase">Más veces</string>
     <string name="routine_interval_decrease">Menos días</string>
     <string name="routine_interval_increase">Más días</string>
     <string name="routine_done">Hecho</string>
@@ -368,6 +373,7 @@
         <item quantity="one">Cada %1$d día</item>
         <item quantity="other">Cada %1$d días</item>
     </plurals>
+    <string name="report_freq_times_interval">%1$d veces cada %2$d días</string>
 
     <!-- Widgets -->
     <string name="widget_impulses_label">Impulsos</string>

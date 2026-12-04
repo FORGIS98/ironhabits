@@ -56,5 +56,17 @@ class RoutineFormTest {
         val back = RoutineForm.from(interval).toDraftOrNull()!!
         assertEquals(1800.0, back.targetValue)
         assertEquals(Recurrence.EveryNDays(4), back.recurrence)
+
+        val timesInterval = routine.copy(recurrence = Recurrence.EveryNDays(7, 4))
+        assertEquals(Recurrence.EveryNDays(7, 4), RoutineForm.from(timesInterval).toDraftOrNull()!!.recurrence)
+    }
+
+    @Test
+    fun `times per interval never exceed the interval days`() {
+        val form = RoutineForm(name = "Meditar", recurrenceKind = RecurrenceKind.INTERVAL, intervalDays = 7).withIntervalTimes(4)
+        assertEquals(4, form.intervalTimes)
+        assertEquals(7, form.withIntervalTimes(9).intervalTimes, "Clamped to the days")
+        assertEquals(Recurrence.EveryNDays(3, 3), form.withIntervalDays(3).recurrence, "Shrinking days pulls times down")
+        assertEquals(1, form.withIntervalTimes(0).intervalTimes)
     }
 }

@@ -177,7 +177,12 @@ object AiReportMarkdown {
     private fun recurrence(r: Recurrence, text: ReportText): String = when (r) {
         Recurrence.Daily -> text.string(R.string.report_freq_daily)
         is Recurrence.WeeklyDays -> r.days.sorted().joinToString(", ") { weekdayShort(it) }
-        is Recurrence.EveryNDays -> text.plural(R.plurals.report_freq_interval, r.n, r.n)
+        is Recurrence.EveryNDays ->
+            if (r.times == 1) {
+                text.plural(R.plurals.report_freq_interval, r.n, r.n)
+            } else {
+                text.string(R.string.report_freq_times_interval, r.times, r.n)
+            }
     }
 }
 
@@ -279,6 +284,6 @@ object AiReportJson {
     private fun recurrence(r: Recurrence): String = when (r) {
         Recurrence.Daily -> "daily"
         is Recurrence.WeeklyDays -> "weekly:" + r.days.sorted().joinToString(",") { it.name.take(3) }
-        is Recurrence.EveryNDays -> "every:${r.n}d"
+        is Recurrence.EveryNDays -> if (r.times == 1) "every:${r.n}d" else "every:${r.times}x${r.n}d"
     }
 }

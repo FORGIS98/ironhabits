@@ -40,6 +40,10 @@ android {
     testOptions {
         unitTests.all { it.useJUnitPlatform() }
     }
+    sourceSets {
+        // MigrationTestHelper reads the exported Room schemas from the test APK assets.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
 }
 
 ksp {

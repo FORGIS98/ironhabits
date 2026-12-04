@@ -57,6 +57,9 @@ object BackupValidator {
             check(r.name.isNotBlank()) { "routines[$i].name is blank" }
             check(r.targetValue.isFinite() && r.targetValue > 0) { "routines[$i].targetValue must be > 0: ${r.targetValue}" }
             check(r.intervalDays >= 1) { "routines[$i].intervalDays must be >= 1: ${r.intervalDays}" }
+            check(r.timesPerInterval in 1..r.intervalDays) {
+                "routines[$i].timesPerInterval must be in 1..intervalDays: ${r.timesPerInterval}"
+            }
             check(r.weekDaysMask in 0..WeekDaysMask.ALL) { "routines[$i].weekDaysMask out of range: ${r.weekDaysMask}" }
             check(r.recurrenceType != RecurrenceType.WEEKLY_DAYS || r.weekDaysMask != 0) {
                 "routines[$i] is WEEKLY_DAYS without any day"

@@ -1,7 +1,6 @@
 package com.forgis.ironhabits.domain.routine
 
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import java.util.NavigableSet
 import java.util.TreeSet
 
@@ -10,7 +9,7 @@ object RoutineScheduleEngine {
 
     /**
      * @param completions every date on which the routine reached ≥ 100 %. Only needed for
-     * [Recurrence.EveryNDays]; must include at least the last completion before [date].
+     * [Recurrence.EveryNDays]; must cover at least the N−1 days before [date].
      */
     fun requirementOn(
         date: LocalDate,
@@ -24,14 +23,8 @@ object RoutineScheduleEngine {
             Recurrence.Daily -> DayRequirement.REQUIRED
             is Recurrence.WeeklyDays ->
                 if (date.dayOfWeek in rec.days) DayRequirement.REQUIRED else DayRequirement.NOT_SCHEDULED
-            is Recurrence.EveryNDays -> {
-                val anchor = completions.lower(date)
-                if (anchor == null || ChronoUnit.DAYS.between(anchor, date) >= rec.n) {
-                    DayRequirement.REQUIRED
-                } else {
-                    DayRequirement.REST
-                }
-            }
+            is Recurrence.EveryNDays ->
+                if (completionsBefore(date, rec, completions) < rec.times) DayRequirement.REQUIRED else DayRequirement.REST
         }
     }
 
@@ -49,13 +42,17 @@ object RoutineScheduleEngine {
             Recurrence.Daily -> from
             is Recurrence.WeeklyDays ->
                 generateSequence(from) { it.plusDays(1) }.first { it.dayOfWeek in rec.days }
-            is Recurrence.EveryNDays -> {
-                val anchor = completions.lower(from)
-                val due = anchor?.plusDays(rec.n.toLong()) ?: from
-                maxOf(due, from)
-            }
+            is Recurrence.EveryNDays ->
+                // Only past completions are known, so the count can only drop as days advance:
+                // at the latest, `from + n - 1` has an empty look-back window and is due.
+                generateSequence(from) { it.plusDays(1) }
+                    .first { completionsBefore(it, rec, completions) < rec.times }
         }
     }
+
+    /** Completions in the N−1 days before [date] (the rolling window ending on [date], minus [date]). */
+    private fun completionsBefore(date: LocalDate, rec: Recurrence.EveryNDays, completions: NavigableSet<LocalDate>): Int =
+        completions.subSet(date.minusDays(rec.n - 1L), true, date, false).size
 
     fun completionsOf(values: Map<LocalDate, Double>, target: Double): TreeSet<LocalDate> =
         values.filterTo(LinkedHashMap()) { (_, v) -> CompletionEvaluator.isCompleted(v, target) }

@@ -9,7 +9,7 @@ object RoutineHistoryEngine {
      * Evaluates every day in `[from, min(toInclusive, today)]`.
      *
      * @param values progress per logical date. For every-N-days routines it must reach back at
-     * least `n` days before [from] so the rest window can be anchored correctly.
+     * least `n - 1` days before [from] so the rolling window of the first days is complete.
      * @param today current logical date: that day is evaluated as still open.
      */
     fun evaluate(

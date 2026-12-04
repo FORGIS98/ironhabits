@@ -28,13 +28,21 @@ sealed interface Recurrence {
     }
 
     /**
-     * "Once every N days". Completing on day D makes D+1..D+N-1 rest days; D+N is due again.
-     * Completing during a rest day (doing it early) restarts the window from that day.
-     * A missed due day stays due (overdue) until completed.
+     * "At least [times] completions in any rolling window of [n] days".
+     *
+     * Day D is due when the N−1 days before it hold fewer than [times] completions, i.e. when
+     * the window ending on D could only reach the goal by completing D itself. Otherwise D is a
+     * rest day; doing it anyway is allowed and counts towards the following windows.
+     * Example, 3 in 5: done Mon, Thu, Fri → Sat is due (Tue–Fri hold only 2), and once Sat is
+     * done Sun is a rest day (Wed–Sat hold 3).
+     *
+     * With `times = 1` this is the classic "once every N days": completing on D makes
+     * D+1..D+N-1 rest days and D+N due again. A missed due day stays due until completed.
      */
-    data class EveryNDays(val n: Int) : Recurrence {
+    data class EveryNDays(val n: Int, val times: Int = 1) : Recurrence {
         init {
             require(n >= 1) { "Interval must be at least 1 day" }
+            require(times in 1..n) { "Times must be between 1 and the interval ($n): $times" }
         }
     }
 }

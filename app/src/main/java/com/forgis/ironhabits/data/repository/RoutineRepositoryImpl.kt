@@ -67,10 +67,14 @@ class RoutineRepositoryImpl @Inject constructor(
         dao.addProgress(routineId, date, delta, dates.now())
 
     private fun RoutineDraft.applyTo(entity: RoutineEntity): RoutineEntity {
-        val (type, mask, interval) = when (val r = recurrence) {
-            Recurrence.Daily -> Triple(RecurrenceType.DAILY, WeekDaysMask.ALL, 1)
-            is Recurrence.WeeklyDays -> Triple(RecurrenceType.WEEKLY_DAYS, WeekDaysMask.toMask(r.days), 1)
-            is Recurrence.EveryNDays -> Triple(RecurrenceType.EVERY_N_DAYS, WeekDaysMask.ALL, r.n)
+        val type: RecurrenceType
+        var mask = WeekDaysMask.ALL
+        var interval = 1
+        var times = 1
+        when (val r = recurrence) {
+            Recurrence.Daily -> type = RecurrenceType.DAILY
+            is Recurrence.WeeklyDays -> { type = RecurrenceType.WEEKLY_DAYS; mask = WeekDaysMask.toMask(r.days) }
+            is Recurrence.EveryNDays -> { type = RecurrenceType.EVERY_N_DAYS; interval = r.n; times = r.times }
         }
         return entity.copy(
             name = name.trim(),
@@ -81,6 +85,7 @@ class RoutineRepositoryImpl @Inject constructor(
             recurrenceType = type,
             weekDaysMask = mask,
             intervalDays = interval,
+            timesPerInterval = times,
         )
     }
 
@@ -95,7 +100,9 @@ class RoutineRepositoryImpl @Inject constructor(
             RecurrenceType.DAILY -> Recurrence.Daily
             RecurrenceType.WEEKLY_DAYS -> WeekDaysMask.fromMask(weekDaysMask)
                 .takeIf { it.isNotEmpty() }?.let { Recurrence.WeeklyDays(it) } ?: Recurrence.Daily
-            RecurrenceType.EVERY_N_DAYS -> Recurrence.EveryNDays(intervalDays.coerceAtLeast(1))
+            RecurrenceType.EVERY_N_DAYS -> intervalDays.coerceAtLeast(1).let { n ->
+                Recurrence.EveryNDays(n, timesPerInterval.coerceIn(1, n))
+            }
         },
         startDate = startDate,
         sortOrder = sortOrder,

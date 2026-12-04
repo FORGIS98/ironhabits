@@ -40,7 +40,11 @@ data class BackupFile(
 ) {
     companion object {
         const val FORMAT = "ironhabits-backup"
-        const val SCHEMA_VERSION = 1
+        /**
+         * v2: `routines[].timesPerInterval` ("K times every N days"). v1 files still decode, the
+         * field defaulting to 1; the bump makes older apps reject v2 files with a clear error.
+         */
+        const val SCHEMA_VERSION = 2
     }
 }
 
@@ -97,6 +101,8 @@ data class RoutineDto(
     @Serializable(with = InstantIso::class) val createdAt: Instant,
     val sortOrder: Int,
     val archived: Boolean,
+    /** Added after schema v1 with a default, so older backups still decode as "once". */
+    val timesPerInterval: Int = 1,
 )
 
 @Serializable

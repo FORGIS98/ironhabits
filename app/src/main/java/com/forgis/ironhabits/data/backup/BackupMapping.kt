@@ -30,6 +30,7 @@ internal object BackupMapping {
             RoutineDto(
                 it.id, it.name, it.description, it.measureType, it.targetValue, it.unitLabel, it.recurrenceType,
                 it.weekDaysMask, it.intervalDays, it.startDate, it.createdAt, it.sortOrder, it.archived,
+                it.timesPerInterval,
             )
         },
         routineEntries = db.entries.map { RoutineEntryDto(it.routineId, it.logicalDate, it.value, it.updatedAt) },
@@ -59,7 +60,8 @@ internal object BackupMapping {
         routines = file.routines.map {
             RoutineEntity(
                 it.id, it.name, it.description, it.measureType, it.targetValue, it.unitLabel, it.recurrenceType,
-                it.weekDaysMask, it.intervalDays, it.startDate, it.createdAt, it.sortOrder, it.archived,
+                it.weekDaysMask, it.intervalDays, timesPerInterval = it.timesPerInterval, startDate = it.startDate,
+                createdAt = it.createdAt, sortOrder = it.sortOrder, archived = it.archived,
             )
         },
         entries = file.routineEntries.map { RoutineEntryEntity(it.routineId, it.logicalDate, it.value, it.updatedAt) },

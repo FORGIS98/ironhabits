@@ -111,6 +111,64 @@ class RoutineEnginesTest {
         }
     }
 
+    /** "K times in any rolling window of N days". START (d0) is a Monday. */
+    @Nested
+    inner class TimesInNDays {
+        private fun requirements(times: Int, n: Int, done: List<Int>, days: IntRange): List<DayRequirement> {
+            val schedule = RoutineSchedule(Recurrence.EveryNDays(n, times), START, 1.0)
+            val completions = TreeSet(done.map(::d))
+            return days.map { RoutineScheduleEngine.requirementOn(d(it), schedule, completions, emptySet()) }
+        }
+
+        @Test
+        fun `run 2 in 5 - Monday and Tuesday cover until Friday, Saturday is due`() {
+            assertEquals(
+                listOf(REQUIRED, REQUIRED, REST, REST, REST, REQUIRED),
+                requirements(times = 2, n = 5, done = listOf(0, 1), days = 0..5),
+            )
+        }
+
+        @Test
+        fun `meditate 3 in 5 - Monday drops out of the window on Saturday, Sunday rests`() {
+            // Mon, Thu, Fri done → Sat: Tue–Fri hold 2 → due. Sat done → Sun: Wed–Sat hold 3 → rest.
+            val req = requirements(times = 3, n = 5, done = listOf(0, 3, 4, 5), days = 5..6)
+            assertEquals(listOf(REQUIRED, REST), req)
+        }
+
+        @Test
+        fun `meditate 4 in 7 - extra completions are allowed and count`() {
+            // Mon–Thu done: Fri–Sun rest. Next Monday: Tue–Sun hold only 3 → due.
+            assertEquals(
+                listOf(REST, REST, REST, REQUIRED),
+                requirements(times = 4, n = 7, done = listOf(0, 1, 2, 3), days = 4..7),
+            )
+            // Doing it on Friday too (a rest day) keeps next Monday at rest: Tue–Sun hold 4.
+            assertEquals(REST, requirements(times = 4, n = 7, done = listOf(0, 1, 2, 3, 4), days = 7..7).single())
+        }
+
+        @Test
+        fun `a lapse keeps every day due until the window is refilled`() {
+            assertEquals(
+                listOf(REQUIRED, REQUIRED, REQUIRED, REST),
+                requirements(times = 2, n = 3, done = listOf(2, 3), days = 1..4),
+            )
+        }
+
+        @Test
+        fun `next due date looks ahead until the window falls short`() {
+            val schedule = RoutineSchedule(Recurrence.EveryNDays(5, 2), START, 1.0)
+            val completions = TreeSet(listOf(d(0), d(1)))
+            assertEquals(d(5), RoutineScheduleEngine.nextDueDate(d(2), schedule, completions))
+            assertEquals(d(1), RoutineScheduleEngine.nextDueDate(d(1), schedule, TreeSet(listOf(d(0)))), "Still short → today")
+        }
+
+        @Test
+        fun `times cannot exceed the interval`() {
+            assertThrows<IllegalArgumentException> { Recurrence.EveryNDays(3, 4) }
+            assertThrows<IllegalArgumentException> { Recurrence.EveryNDays(3, 0) }
+        }
+    }
+
     @Nested
     inner class EveryNDays {
         private val schedule = RoutineSchedule(Recurrence.EveryNDays(3), START, 1.0)

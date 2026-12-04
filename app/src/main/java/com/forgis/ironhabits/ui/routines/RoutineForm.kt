@@ -20,6 +20,8 @@ data class RoutineForm(
     val recurrenceKind: RecurrenceKind = RecurrenceKind.DAILY,
     val weekDays: Set<DayOfWeek> = DEFAULT_WEEK_DAYS,
     val intervalDays: Int = 3,
+    /** How many completions every-N-days routines need within each [intervalDays] window. */
+    val intervalTimes: Int = 1,
 ) {
     /** Target in the stored base unit (seconds for DURATION), or null if invalid. */
     val targetValue: Double?
@@ -33,8 +35,18 @@ data class RoutineForm(
         get() = when (recurrenceKind) {
             RecurrenceKind.DAILY -> Recurrence.Daily
             RecurrenceKind.WEEKLY -> weekDays.takeIf { it.isNotEmpty() }?.let { Recurrence.WeeklyDays(it) }
-            RecurrenceKind.INTERVAL -> Recurrence.EveryNDays(intervalDays.coerceIn(MIN_INTERVAL, MAX_INTERVAL))
+            RecurrenceKind.INTERVAL -> intervalDays.coerceIn(MIN_INTERVAL, MAX_INTERVAL).let { n ->
+                Recurrence.EveryNDays(n, intervalTimes.coerceIn(MIN_TIMES, n))
+            }
         }
+
+    /** Changes the window length, keeping the times within it (it can never exceed the days). */
+    fun withIntervalDays(days: Int): RoutineForm {
+        val n = days.coerceIn(MIN_INTERVAL, MAX_INTERVAL)
+        return copy(intervalDays = n, intervalTimes = intervalTimes.coerceIn(MIN_TIMES, n))
+    }
+
+    fun withIntervalTimes(times: Int): RoutineForm = copy(intervalTimes = times.coerceIn(MIN_TIMES, intervalDays))
 
     val targetError: Boolean get() = measureType != MeasureType.BOOLEAN && targetValue == null
     val weekDaysError: Boolean get() = recurrenceKind == RecurrenceKind.WEEKLY && weekDays.isEmpty()
@@ -56,6 +68,7 @@ data class RoutineForm(
     companion object {
         const val MIN_INTERVAL = 2
         const val MAX_INTERVAL = 365
+        const val MIN_TIMES = 1
         val DEFAULT_WEEK_DAYS: Set<DayOfWeek> = setOf(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
         )
@@ -75,7 +88,8 @@ data class RoutineForm(
             return when (val r = routine.recurrence) {
                 Recurrence.Daily -> withTarget.copy(recurrenceKind = RecurrenceKind.DAILY)
                 is Recurrence.WeeklyDays -> withTarget.copy(recurrenceKind = RecurrenceKind.WEEKLY, weekDays = r.days)
-                is Recurrence.EveryNDays -> withTarget.copy(recurrenceKind = RecurrenceKind.INTERVAL, intervalDays = r.n)
+                is Recurrence.EveryNDays ->
+                    withTarget.copy(recurrenceKind = RecurrenceKind.INTERVAL, intervalDays = r.n, intervalTimes = r.times)
             }
         }
     }

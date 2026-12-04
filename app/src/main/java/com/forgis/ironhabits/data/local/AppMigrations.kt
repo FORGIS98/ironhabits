@@ -1,6 +1,7 @@
 package com.forgis.ironhabits.data.local
 
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Explicit migrations only: destructive fallback is never enabled, user history must survive
@@ -10,5 +11,13 @@ import androidx.room.migration.Migration
  * 3. commit the new exported schema in `app/schemas/` and add a `MigrationTestHelper` test.
  */
 object AppMigrations {
-    val ALL: Array<Migration> = emptyArray()
+
+    /** Every-N-days routines gain "times per interval"; existing ones keep meaning "once". */
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE routines ADD COLUMN timesPerInterval INTEGER NOT NULL DEFAULT 1")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
 }

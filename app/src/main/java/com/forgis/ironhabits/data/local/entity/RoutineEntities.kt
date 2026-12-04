@@ -1,5 +1,6 @@
 package com.forgis.ironhabits.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -13,7 +14,7 @@ import java.time.LocalDate
  * Recurrence is flattened into three columns:
  * - [recurrenceType] discriminator,
  * - [weekDaysMask] (bit 0 = Monday) used by `WEEKLY_DAYS`,
- * - [intervalDays] used by `EVERY_N_DAYS`.
+ * - [intervalDays] and [timesPerInterval] used by `EVERY_N_DAYS` ("times in every N days").
  */
 @Entity(tableName = "routines")
 data class RoutineEntity(
@@ -28,6 +29,8 @@ data class RoutineEntity(
     val recurrenceType: RecurrenceType,
     val weekDaysMask: Int = 0,
     val intervalDays: Int = 1,
+    /** Added in DB v2; rows created before default to 1 ("once every N days"). */
+    @ColumnInfo(defaultValue = "1") val timesPerInterval: Int = 1,
     val startDate: LocalDate,
     val createdAt: Instant,
     val sortOrder: Int = 0,

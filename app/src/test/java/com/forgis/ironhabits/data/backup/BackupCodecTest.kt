@@ -24,6 +24,10 @@ private fun sample() = BackupFile(
     impulseSnapshots = listOf(ImpulseSnapshotDto(1, DAY, 1, 0, 0.115)),
     routines = listOf(
         RoutineDto(2, "Correr", null, MeasureType.QUANTITY, 5000.0, "m", RecurrenceType.WEEKLY_DAYS, 0b0101010, 1, DAY, NOW, 0, false),
+        RoutineDto(
+            6, "Meditar", null, MeasureType.BOOLEAN, 1.0, null, RecurrenceType.EVERY_N_DAYS, 0b1111111, 7, DAY, NOW, 1, false,
+            timesPerInterval = 4,
+        ),
     ),
     routineEntries = listOf(RoutineEntryDto(2, DAY, 2500.0, NOW)),
     counters = listOf(CounterDto(3, "Sin alcohol", null, NOW, true, 1000, NOW, 0, false)),
@@ -38,6 +42,15 @@ class BackupCodecTest {
     fun `round trip is lossless`() {
         val file = sample()
         assertEquals(file, BackupCodec.decode(BackupCodec.encode(file)))
+    }
+
+    @Test
+    fun `v1 backups without timesPerInterval still decode as once per interval`() {
+        val v1 = BackupCodec.encode(sample())
+            .replace("\"schemaVersion\": 2", "\"schemaVersion\": 1")
+            .replace(Regex(",\\s*\"timesPerInterval\": \\d+"), "")
+        val routines = BackupCodec.decode(v1).routines
+        assertEquals(listOf(1, 1), routines.map { it.timesPerInterval })
     }
 
     @Test
@@ -62,8 +75,8 @@ class BackupCodecTest {
 
         @Test
         fun `newer schema`() {
-            val json = BackupCodec.encode(sample()).replace("\"schemaVersion\": 1", "\"schemaVersion\": 2")
-            assertEquals(2, assertThrows<BackupException.UnsupportedVersion> { BackupCodec.decode(json) }.version)
+            val json = BackupCodec.encode(sample()).replace("\"schemaVersion\": 2", "\"schemaVersion\": 3")
+            assertEquals(3, assertThrows<BackupException.UnsupportedVersion> { BackupCodec.decode(json) }.version)
         }
 
         @Test
@@ -106,12 +119,12 @@ class BackupCodecTest {
             val file = sample().copy(
                 impulseHabits = listOf(habit, habit),
                 impulseSnapshots = listOf(ImpulseSnapshotDto(1, DAY, 0, 0, 1.5)),
-                routines = sample().routines.map { it.copy(targetValue = 0.0, weekDaysMask = 0) },
+                routines = sample().routines.map { it.copy(targetValue = 0.0, weekDaysMask = 0, timesPerInterval = 9) },
                 reminders = listOf(ReminderDto(5, impulseHabitId = 1, routineId = 2, minuteOfDay = 1440, daysMask = 0, enabled = true)),
                 preferences = sample().preferences.copy(dayStartMinute = -1),
             )
             val issues = BackupValidator.validate(file)
-            listOf("Duplicate impulseHabits.id", "emaScore", "targetValue", "WEEKLY_DAYS", "exactly one", "minuteOfDay", "daysMask", "dayStartMinute")
+            listOf("Duplicate impulseHabits.id", "emaScore", "targetValue", "timesPerInterval", "WEEKLY_DAYS", "exactly one", "minuteOfDay", "daysMask", "dayStartMinute")
                 .forEach { key -> assertTrue(issues.any { key in it }, "Missing '$key' in $issues") }
         }
 

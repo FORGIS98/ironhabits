@@ -138,8 +138,29 @@ fun RoutineEditorScreen(
                     )
                 }
                 RecurrenceKind.INTERVAL -> {
-                    IntervalStepper(form.intervalDays) { n -> viewModel.update { it.copy(intervalDays = n) } }
-                    Hint(pluralStringResource(R.plurals.routine_interval_desc, form.intervalDays, form.intervalDays))
+                    LabeledStepper(
+                        label = stringResource(R.string.routine_interval_times_label),
+                        value = form.intervalTimes,
+                        range = RoutineForm.MIN_TIMES..form.intervalDays,
+                        decreaseLabel = stringResource(R.string.routine_interval_times_decrease),
+                        increaseLabel = stringResource(R.string.routine_interval_times_increase),
+                        onChange = { t -> viewModel.update { it.withIntervalTimes(t) } },
+                    )
+                    LabeledStepper(
+                        label = stringResource(R.string.routine_interval_days_label),
+                        value = form.intervalDays,
+                        range = RoutineForm.MIN_INTERVAL..RoutineForm.MAX_INTERVAL,
+                        decreaseLabel = stringResource(R.string.routine_interval_decrease),
+                        increaseLabel = stringResource(R.string.routine_interval_increase),
+                        onChange = { n -> viewModel.update { it.withIntervalDays(n) } },
+                    )
+                    Hint(
+                        if (form.intervalTimes == 1) {
+                            pluralStringResource(R.plurals.routine_interval_desc, form.intervalDays, form.intervalDays)
+                        } else {
+                            stringResource(R.string.routine_interval_times_desc, form.intervalTimes, form.intervalDays)
+                        },
+                    )
                 }
             }
         }
@@ -160,13 +181,25 @@ private fun Hint(text: String, error: Boolean = false) {
 }
 
 @Composable
-private fun IntervalStepper(value: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+private fun LabeledStepper(
+    label: String,
+    value: Int,
+    range: IntRange,
+    decreaseLabel: String,
+    increaseLabel: String,
+    onChange: (Int) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
         FilledTonalIconButton(
-            onClick = { onChange((value - 1).coerceAtLeast(RoutineForm.MIN_INTERVAL)) },
-            enabled = value > RoutineForm.MIN_INTERVAL,
+            onClick = { onChange((value - 1).coerceIn(range)) },
+            enabled = value > range.first,
         ) {
-            Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.routine_interval_decrease))
+            Icon(painterResource(R.drawable.ic_remove), decreaseLabel)
         }
         Text(
             value.toString(),
@@ -175,10 +208,10 @@ private fun IntervalStepper(value: Int, onChange: (Int) -> Unit) {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         FilledTonalIconButton(
-            onClick = { onChange((value + 1).coerceAtMost(RoutineForm.MAX_INTERVAL)) },
-            enabled = value < RoutineForm.MAX_INTERVAL,
+            onClick = { onChange((value + 1).coerceIn(range)) },
+            enabled = value < range.last,
         ) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routine_interval_increase))
+            Icon(painterResource(R.drawable.ic_add), increaseLabel)
         }
     }
 }
