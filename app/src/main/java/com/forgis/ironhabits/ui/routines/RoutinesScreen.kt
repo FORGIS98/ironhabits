@@ -161,6 +161,7 @@ private fun TodayView(
     onEdit: (Long) -> Unit,
 ) {
     var optionalExpanded by rememberSaveable { mutableStateOf(false) }
+    var upcomingExpanded by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -179,31 +180,85 @@ private fun TodayView(
         todayItems(state.due, state.today!!, dimmed = false, onLog, onAction, onEdit)
         if (state.optional.isNotEmpty()) {
             item(key = "optionalHeader") {
-                val rotation by animateFloatAsState(if (optionalExpanded) 0f else -90f, label = "chevron")
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable { optionalExpanded = !optionalExpanded }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.routines_optional_section, state.optional.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        painterResource(R.drawable.ic_expand_more),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.graphicsLayer { rotationZ = rotation },
-                    )
-                }
+                SectionHeader(
+                    stringResource(R.string.routines_optional_section, state.optional.size),
+                    expanded = optionalExpanded,
+                    onToggle = { optionalExpanded = !optionalExpanded },
+                )
             }
             if (optionalExpanded) todayItems(state.optional, state.today, dimmed = true, onLog, onAction, onEdit)
         }
+        if (state.upcoming.isNotEmpty()) {
+            item(key = "upcomingHeader") {
+                SectionHeader(
+                    stringResource(R.string.routines_upcoming_section, state.upcoming.size),
+                    expanded = upcomingExpanded,
+                    onToggle = { upcomingExpanded = !upcomingExpanded },
+                )
+            }
+            if (upcomingExpanded) {
+                items(state.upcoming, key = { "upcoming-${it.id}" }) { routine ->
+                    UpcomingRoutineCard(routine, state.today, onEdit = { onEdit(routine.id) }, Modifier.animateItem())
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, expanded: Boolean, onToggle: () -> Unit) {
+    val rotation by animateFloatAsState(if (expanded) 0f else -90f, label = "chevron")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onToggle)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painterResource(R.drawable.ic_expand_more),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.graphicsLayer { rotationZ = rotation },
+        )
+    }
+}
+
+/** A routine that has not started yet: nothing to log, tap to edit (or reschedule) it. */
+@Composable
+private fun UpcomingRoutineCard(routine: Routine, today: LocalDate, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+    IronCard(modifier.fillMaxWidth().alpha(0.75f)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onEdit)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Text(routine.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                startsText(routine.startDate, today),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun startsText(start: LocalDate, today: LocalDate): String {
+    val days = ChronoUnit.DAYS.between(today, start)
+    return when {
+        days == 1L -> stringResource(R.string.routine_starts_tomorrow)
+        days in 2..6 -> pluralStringResource(R.plurals.routine_starts_in, days.toInt(), days.toInt())
+        else -> stringResource(R.string.routine_starts_on, start.format(Formats.DayMonthYear))
     }
 }
 
@@ -381,7 +436,11 @@ private fun WeeklyView(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            "${row.completedCount}/${row.requiredCount}",
+                            if (row.routine.startDate > state.today!!) {
+                                startsText(row.routine.startDate, state.today)
+                            } else {
+                                "${row.completedCount}/${row.requiredCount}"
+                            },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

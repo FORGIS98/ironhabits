@@ -25,13 +25,18 @@ data class RoutineDraft(
     val targetValue: Double,
     val unitLabel: String?,
     val recurrence: Recurrence,
+    /**
+     * First day the routine counts. Never earlier than today: on create, `null` means today; on
+     * update, `null` keeps the stored date, and a routine that has already started keeps it too.
+     */
+    val startDate: LocalDate? = null,
 )
 
 interface RoutineRepository {
     fun observeRoutines(): Flow<List<Routine>>
     suspend fun getRoutine(id: Long): Routine?
 
-    /** Creates the routine starting on the current logical date. */
+    /** Creates the routine starting on [RoutineDraft.startDate], or today if unset. */
     suspend fun create(draft: RoutineDraft): Long
     suspend fun update(id: Long, draft: RoutineDraft)
     suspend fun delete(id: Long)

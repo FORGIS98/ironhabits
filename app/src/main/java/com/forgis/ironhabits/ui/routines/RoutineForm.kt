@@ -6,6 +6,7 @@ import com.forgis.ironhabits.domain.routine.Routine
 import com.forgis.ironhabits.domain.routine.RoutineDraft
 import com.forgis.ironhabits.ui.format.Formats
 import java.time.DayOfWeek
+import java.time.LocalDate
 
 enum class RecurrenceKind { DAILY, WEEKLY, INTERVAL }
 
@@ -22,6 +23,8 @@ data class RoutineForm(
     val intervalDays: Int = 3,
     /** How many completions every-N-days routines need within each [intervalDays] window. */
     val intervalTimes: Int = 1,
+    /** Chosen start date; `null` when it cannot be edited (the routine has already started). */
+    val startDate: LocalDate? = null,
 ) {
     /** Target in the stored base unit (seconds for DURATION), or null if invalid. */
     val targetValue: Double?
@@ -62,6 +65,7 @@ data class RoutineForm(
             targetValue = target,
             unitLabel = unitLabel,
             recurrence = rec,
+            startDate = startDate,
         )
     }
 
@@ -73,9 +77,11 @@ data class RoutineForm(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
         )
 
-        fun from(routine: Routine): RoutineForm {
+        /** @param today the start date stays editable only while it is still in the future. */
+        fun from(routine: Routine, today: LocalDate): RoutineForm {
             val base = RoutineForm(
                 name = routine.name,
+                startDate = routine.startDate.takeIf { it > today },
                 description = routine.description.orEmpty(),
                 measureType = routine.measureType,
                 unitLabel = routine.unitLabel.orEmpty(),

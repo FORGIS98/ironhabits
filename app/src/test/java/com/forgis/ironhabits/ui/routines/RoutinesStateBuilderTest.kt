@@ -59,6 +59,21 @@ class RoutinesStateBuilderTest {
     }
 
     @Test
+    fun `routines that have not started yet are upcoming and never fail`() {
+        val nextYear = daily.copy(id = 5, startDate = LocalDate.of(2027, 1, 1))
+        val nextWeek = daily.copy(id = 6, startDate = today.plusDays(4))
+        val state = RoutinesStateBuilder.build(today, listOf(nextYear, daily, nextWeek), emptyMap(), emptySet())
+
+        assertEquals(listOf(1L), state.due.map { it.routine.id })
+        assertTrue(state.optional.isEmpty())
+        assertEquals(listOf(6L, 5L), state.upcoming.map { it.id }, "Soonest first")
+        state.week.filter { it.routine.id != 1L }.forEach { row ->
+            assertTrue(row.days.all { it.requirement == DayRequirement.BEFORE_START && it.status == DayStatus.NOT_APPLICABLE })
+            assertEquals(0, row.requiredCount)
+        }
+    }
+
+    @Test
     fun `lookback covers the visible week plus the longest interval`() {
         assertEquals(9, RoutinesStateBuilder.lookbackDays(listOf(daily, vacuum)))
         assertEquals(7, RoutinesStateBuilder.lookbackDays(emptyList()))

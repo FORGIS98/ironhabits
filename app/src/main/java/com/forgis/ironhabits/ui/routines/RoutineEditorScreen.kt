@@ -9,10 +9,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -27,9 +31,11 @@ import com.forgis.ironhabits.R
 import com.forgis.ironhabits.domain.routine.MeasureType
 import com.forgis.ironhabits.ui.components.EditorScaffold
 import com.forgis.ironhabits.ui.components.FormSection
+import com.forgis.ironhabits.ui.components.IronDatePickerDialog
 import com.forgis.ironhabits.ui.components.IronSegmentedControl
 import com.forgis.ironhabits.ui.components.IronTextField
 import com.forgis.ironhabits.ui.components.WeekDaysPicker
+import com.forgis.ironhabits.ui.format.Formats
 import com.forgis.ironhabits.ui.reminders.RemindersSection
 
 @Composable
@@ -40,6 +46,7 @@ fun RoutineEditorScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.finished) { if (state.finished) onDone() }
     val form = state.form
+    var showStartPicker by rememberSaveable { mutableStateOf(false) }
 
     EditorScaffold(
         title = stringResource(if (state.isNew) R.string.routine_editor_new else R.string.routine_editor_edit),
@@ -162,6 +169,33 @@ fun RoutineEditorScreen(
                         },
                     )
                 }
+            }
+        }
+
+        val startDate = form.startDate
+        if (startDate != null) {
+            FormSection(stringResource(R.string.routine_start_title)) {
+                OutlinedButton(onClick = { showStartPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (startDate == state.today) {
+                            stringResource(R.string.routine_start_today)
+                        } else {
+                            startDate.format(Formats.LongDate)
+                        },
+                    )
+                }
+                Hint(stringResource(R.string.routine_start_desc))
+            }
+            if (showStartPicker) {
+                IronDatePickerDialog(
+                    initial = startDate,
+                    minDate = state.today,
+                    onDismiss = { showStartPicker = false },
+                    onConfirm = { date ->
+                        showStartPicker = false
+                        viewModel.update { it.copy(startDate = date) }
+                    },
+                )
             }
         }
 

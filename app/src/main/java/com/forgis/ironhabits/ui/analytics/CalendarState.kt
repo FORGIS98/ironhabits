@@ -86,5 +86,5 @@ internal object CalendarBuilder {
     }
 
     fun earliestMonth(history: RoutineHistory): YearMonth =
-        YearMonth.from(history.timelines.minOfOrNull { it.routine.startDate } ?: history.today)
+        YearMonth.from(history.timelines.minOfOrNull { it.routine.startDate }?.coerceAtMost(history.today) ?: history.today)
 }

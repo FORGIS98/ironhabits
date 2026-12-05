@@ -30,6 +30,7 @@ class RoutineRepositoryImpl @Inject constructor(
 
     override suspend fun create(draft: RoutineDraft): Long {
         val now = dates.now()
+        val today = dates.logicalDateOf(now)
         return dao.insertRoutine(
             draft.applyTo(
                 RoutineEntity(
@@ -37,7 +38,7 @@ class RoutineRepositoryImpl @Inject constructor(
                     measureType = draft.measureType,
                     targetValue = 1.0,
                     recurrenceType = RecurrenceType.DAILY,
-                    startDate = dates.logicalDateOf(now),
+                    startDate = maxOf(draft.startDate ?: today, today),
                     createdAt = now,
                     sortOrder = dao.nextSortOrder(),
                 ),
@@ -47,7 +48,11 @@ class RoutineRepositoryImpl @Inject constructor(
 
     override suspend fun update(id: Long, draft: RoutineDraft) {
         val current = dao.getRoutine(id) ?: return
-        dao.updateRoutine(draft.applyTo(current))
+        val today = dates.today()
+        // Only a routine that has not started yet can be rescheduled; moving a running one would
+        // rewrite its history.
+        val startDate = draft.startDate?.takeIf { current.startDate > today }?.let { maxOf(it, today) }
+        dao.updateRoutine(draft.applyTo(current).let { if (startDate != null) it.copy(startDate = startDate) else it })
     }
 
     override suspend fun delete(id: Long) = dao.deleteRoutine(id)

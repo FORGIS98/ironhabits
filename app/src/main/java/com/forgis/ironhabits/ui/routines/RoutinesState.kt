@@ -35,6 +35,8 @@ data class RoutinesUiState(
     val due: List<RoutineTodayUi> = emptyList(),
     /** Resting / not scheduled / exempt: can be done early. */
     val optional: List<RoutineTodayUi> = emptyList(),
+    /** Not started yet, soonest first. Nothing about them is required until their start date. */
+    val upcoming: List<Routine> = emptyList(),
     val week: List<RoutineWeekUi> = emptyList(),
 ) {
     val isEmpty: Boolean get() = !loading && week.isEmpty()
@@ -59,6 +61,7 @@ internal object RoutinesStateBuilder {
     ): RoutinesUiState {
         val due = ArrayList<RoutineTodayUi>()
         val optional = ArrayList<RoutineTodayUi>()
+        val upcoming = ArrayList<Routine>()
         val week = ArrayList<RoutineWeekUi>()
         routines.forEach { routine ->
             val routineValues = values[routine.id].orEmpty()
@@ -76,7 +79,7 @@ internal object RoutinesStateBuilder {
             val nextDue = RoutineScheduleEngine.nextDueDate(today, routine.schedule, completions).takeIf { it > today }
             val item = RoutineTodayUi(routine, todayResult, nextDue)
             when {
-                todayResult.requirement == DayRequirement.BEFORE_START -> Unit
+                todayResult.requirement == DayRequirement.BEFORE_START -> upcoming += routine
                 todayResult.requirement == DayRequirement.REQUIRED || todayResult.status == DayStatus.COMPLETED -> due += item
                 else -> optional += item
             }
@@ -87,6 +90,7 @@ internal object RoutinesStateBuilder {
             isGraceDay = today in graceDays,
             due = due,
             optional = optional,
+            upcoming = upcoming.sortedBy { it.startDate },
             week = week,
         )
     }

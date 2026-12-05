@@ -47,18 +47,30 @@ class RoutineFormTest {
             1, "Correr", "Por el parque", MeasureType.QUANTITY, 5000.0, "m",
             Recurrence.WeeklyDays(setOf(DayOfWeek.TUESDAY, DayOfWeek.THURSDAY)), LocalDate.of(2026, 1, 1), 0,
         )
-        val draft = RoutineForm.from(routine).toDraftOrNull()!!
+        val draft = RoutineForm.from(routine, TODAY).toDraftOrNull()!!
         assertEquals(routine.targetValue, draft.targetValue)
         assertEquals(routine.recurrence, draft.recurrence)
         assertEquals("m", draft.unitLabel)
 
         val interval = routine.copy(measureType = MeasureType.DURATION, targetValue = 1800.0, recurrence = Recurrence.EveryNDays(4))
-        val back = RoutineForm.from(interval).toDraftOrNull()!!
+        val back = RoutineForm.from(interval, TODAY).toDraftOrNull()!!
         assertEquals(1800.0, back.targetValue)
         assertEquals(Recurrence.EveryNDays(4), back.recurrence)
 
         val timesInterval = routine.copy(recurrence = Recurrence.EveryNDays(7, 4))
-        assertEquals(Recurrence.EveryNDays(7, 4), RoutineForm.from(timesInterval).toDraftOrNull()!!.recurrence)
+        assertEquals(Recurrence.EveryNDays(7, 4), RoutineForm.from(timesInterval, TODAY).toDraftOrNull()!!.recurrence)
+    }
+
+    @Test
+    fun `start date is editable only until the routine starts`() {
+        val routine = Routine(1, "Leer", null, MeasureType.BOOLEAN, 1.0, null, Recurrence.Daily, TODAY, 0)
+        assertNull(RoutineForm.from(routine, TODAY).startDate, "Started today: locked")
+        assertNull(RoutineForm.from(routine.copy(startDate = TODAY.minusDays(3)), TODAY).startDate)
+
+        val future = LocalDate.of(2027, 1, 1)
+        val form = RoutineForm.from(routine.copy(startDate = future), TODAY)
+        assertEquals(future, form.startDate)
+        assertEquals(future, form.toDraftOrNull()!!.startDate)
     }
 
     @Test
@@ -68,5 +80,9 @@ class RoutineFormTest {
         assertEquals(7, form.withIntervalTimes(9).intervalTimes, "Clamped to the days")
         assertEquals(Recurrence.EveryNDays(3, 3), form.withIntervalDays(3).recurrence, "Shrinking days pulls times down")
         assertEquals(1, form.withIntervalTimes(0).intervalTimes)
+    }
+
+    private companion object {
+        val TODAY: LocalDate = LocalDate.of(2026, 6, 1)
     }
 }

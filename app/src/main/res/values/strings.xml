@@ -126,6 +126,9 @@
     <string name="routine_interval_times_increase">Más veces</string>
     <string name="routine_interval_decrease">Menos días</string>
     <string name="routine_interval_increase">Más días</string>
+    <string name="routine_start_title">Empieza</string>
+    <string name="routine_start_today">Hoy</string>
+    <string name="routine_start_desc">Hasta ese día no es obligatoria: no cuenta como fallo ni rompe rachas.</string>
     <string name="routine_done">Hecho</string>
     <string name="routine_not_done">Pendiente</string>
     <string name="routine_mark_done">Marcar como hecha</string>
@@ -142,6 +145,13 @@
         <item quantity="other">Toca en %1$d días</item>
     </plurals>
     <string name="routine_next_due_on">Toca el %1$s</string>
+    <string name="routines_upcoming_section">Próximas (%1$d)</string>
+    <string name="routine_starts_tomorrow">Empieza mañana</string>
+    <plurals name="routine_starts_in">
+        <item quantity="one">Empieza en %1$d día</item>
+        <item quantity="other">Empieza en %1$d días</item>
+    </plurals>
+    <string name="routine_starts_on">Empieza el %1$s</string>
     <string name="routine_entry_total">Total del día</string>
     <string name="routine_entry_target">Objetivo</string>
     <string name="routine_entry_minutes_hint">Minutos</string>

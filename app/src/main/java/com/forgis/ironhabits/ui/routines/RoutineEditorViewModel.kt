@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.forgis.ironhabits.domain.routine.RoutineRepository
+import com.forgis.ironhabits.domain.time.LogicalDateProvider
 import com.forgis.ironhabits.domain.reminder.ReminderDraft
 import com.forgis.ironhabits.domain.reminder.ReminderRepository
 import com.forgis.ironhabits.domain.reminder.ReminderScheduler
@@ -17,10 +18,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 data class RoutineEditorState(
     val isNew: Boolean,
+    val today: LocalDate,
     val loaded: Boolean,
     val form: RoutineForm = RoutineForm(),
     val reminders: List<ReminderDraft> = emptyList(),
@@ -35,12 +38,22 @@ class RoutineEditorViewModel @Inject constructor(
     private val repository: RoutineRepository,
     private val reminders: ReminderRepository,
     private val scheduler: ReminderScheduler,
+    dates: LogicalDateProvider,
 ) : ViewModel() {
 
     private val routineId = savedStateHandle.toRoute<RoutineEditorRoute>().routineId
     private val isNew = routineId == RoutineEditorRoute.NEW
 
-    private val _state = MutableStateFlow(RoutineEditorState(isNew = isNew, loaded = isNew))
+    private val today = dates.today()
+
+    private val _state = MutableStateFlow(
+        RoutineEditorState(
+            isNew = isNew,
+            today = today,
+            loaded = isNew,
+            form = RoutineForm(startDate = today.takeIf { isNew }),
+        ),
+    )
     val state: StateFlow<RoutineEditorState> = _state.asStateFlow()
 
     init {
@@ -52,7 +65,7 @@ class RoutineEditorViewModel @Inject constructor(
                     if (routine == null) {
                         it.copy(finished = true)
                     } else {
-                        it.copy(loaded = true, form = RoutineForm.from(routine), reminders = stored)
+                        it.copy(loaded = true, form = RoutineForm.from(routine, today), reminders = stored)
                     }
                 }
             }

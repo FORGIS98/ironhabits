@@ -53,7 +53,9 @@ private val MonthFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM", 
 fun HeatmapsView(viewModel: HeatmapsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val history = state.history ?: return
-    if (history.timelines.isEmpty()) {
+    // Routines that have not started yet have nothing to show.
+    val timelines = history.timelines.filter { it.routine.startDate <= history.today }
+    if (timelines.isEmpty()) {
         EmptyState(
             icon = R.drawable.ic_monitoring,
             title = stringResource(R.string.analytics_heatmaps_empty_title),
@@ -75,7 +77,7 @@ fun HeatmapsView(viewModel: HeatmapsViewModel = hiltViewModel()) {
                 ),
             )
         }
-        items(history.timelines, key = { it.routine.id }) { timeline ->
+        items(timelines, key = { it.routine.id }) { timeline ->
             HeatmapCard(timeline, history.today)
         }
     }
