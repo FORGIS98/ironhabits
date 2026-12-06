@@ -25,13 +25,13 @@ object IronPalette {
     val AccentContainer = Color(0xFF2D2545)
     val OnAccentContainer = Color(0xFFE2D8FF)
 
-    // Score gradient endpoints (impulses)
-    val ScoreNegative = Color(0xFFCF3A3A)
+    // Score gradient endpoints (impulses) and routine completed/failed — vivid so they pop on the dark background
+    val ScoreNegative = Color(0xFFFF2D3D)
     val ScoreNeutral = Color(0xFF3A3A44)
-    val ScorePositive = Color(0xFF22A06B)
+    val ScorePositive = Color(0xFF1FF08A)
 
     // Status
-    val Amber = Color(0xFFE5A23A)
+    val Amber = Color(0xFFFFB020)
     val Error = Color(0xFFFF7A7A)
     val OnError = Color(0xFF3A0B0B)
 }
