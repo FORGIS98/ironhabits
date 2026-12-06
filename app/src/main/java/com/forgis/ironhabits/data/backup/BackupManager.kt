@@ -1,7 +1,9 @@
 package com.forgis.ironhabits.data.backup
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import com.forgis.ironhabits.data.local.dao.BackupDao
@@ -16,6 +18,7 @@ import com.forgis.ironhabits.widget.WidgetRefresher
 import com.forgis.ironhabits.work.BackgroundWork
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.time.LocalTime
@@ -83,10 +86,7 @@ class BackupManager @Inject constructor(
      * from it: alarms, missing impulse score snapshots, widgets and the rollover job.
      */
     suspend fun restore(file: BackupFile) {
-        val previousTargets = dao.reminders().mapNotNull { r ->
-            r.impulseHabitId?.let(ReminderTarget::Impulse) ?: r.routineId?.let(ReminderTarget::Routine)
-        }.distinct()
-        previousTargets.forEach { reminders.clear(it) }
+        cancelReminderAlarms()
 
         dao.replaceAll(BackupMapping.toSnapshot(file))
         with(file.preferences) {
@@ -101,6 +101,37 @@ class BackupManager @Inject constructor(
         rollover.closePendingDays()
         backgroundWork.rescheduleRollover()
         widgets.refreshAll()
+    }
+
+    /**
+     * Factory reset: deletes all data and settings, and everything derived from them. Backup files
+     * already written outside the app are kept, and auto-backup ends up off so that empty copies
+     * never push them out. Not cancellable, so leaving the screen cannot leave it half done.
+     */
+    suspend fun eraseAll() = withContext(NonCancellable) {
+        try {
+            cancelReminderAlarms()
+            dao.clearAll()
+            val folderUri = preferences.current().autoBackup.folderUri
+            preferences.clear()
+            backgroundWork.syncAutoBackup(preferences.current().autoBackup)
+            folderUri?.let {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                runCatching { context.contentResolver.releasePersistableUriPermission(it.toUri(), flags) }
+            }
+            NotificationManagerCompat.from(context).cancelAll()
+        } finally {
+            // Success: cancels the check-in alarm. Failure: re-arms the reminders that are still there.
+            reminders.rescheduleAll()
+        }
+        backgroundWork.rescheduleRollover()
+        widgets.refreshAll()
+    }
+
+    private suspend fun cancelReminderAlarms() {
+        dao.reminders().mapNotNull { r ->
+            r.impulseHabitId?.let(ReminderTarget::Impulse) ?: r.routineId?.let(ReminderTarget::Routine)
+        }.distinct().forEach { reminders.clear(it) }
     }
 
     /** One rolling file per day in the chosen folder; keeps the newest [AutoBackupFiles.KEEP]. */

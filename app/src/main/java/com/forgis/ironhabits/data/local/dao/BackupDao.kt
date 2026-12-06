@@ -49,11 +49,17 @@ interface BackupDao {
     @Query("DELETE FROM counters") suspend fun clearCounters()
     @Query("DELETE FROM grace_days") suspend fun clearGraceDays()
 
+    /** Empties every table. */
+    @Transaction
+    suspend fun clearAll() {
+        clearReminders(); clearEvents(); clearSnapshots(); clearHabits()
+        clearEntries(); clearRoutines(); clearAttempts(); clearCounters(); clearGraceDays()
+    }
+
     /** All-or-nothing: on any failure the previous data stays untouched. */
     @Transaction
     suspend fun replaceAll(snapshot: DatabaseSnapshot) {
-        clearReminders(); clearEvents(); clearSnapshots(); clearHabits()
-        clearEntries(); clearRoutines(); clearAttempts(); clearCounters(); clearGraceDays()
+        clearAll()
         with(snapshot) {
             insertHabits(habits); insertEvents(events); insertSnapshots(snapshots)
             insertRoutines(routines); insertEntries(entries)

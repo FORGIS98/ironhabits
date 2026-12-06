@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -54,7 +56,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -72,6 +78,7 @@ import com.forgis.ironhabits.ui.haptics.HapticEvent
 import com.forgis.ironhabits.ui.haptics.LocalHaptics
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.random.Random
 
 private val TimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private val StampFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM, HH:mm", Formats.Locale)
@@ -93,6 +100,7 @@ fun SettingsScreen(
     val snackbar = remember { SnackbarHostState() }
     val supportUrl = stringResource(R.string.about_support_url)
     var timeDialog by rememberSaveable { mutableStateOf<TimeDialog?>(null) }
+    var confirmErase by rememberSaveable { mutableStateOf(false) }
 
     LifecycleResumeEffect(Unit) {
         viewModel.onPermissionsChanged()
@@ -269,6 +277,18 @@ fun SettingsScreen(
                     }
                 }
 
+                SettingsSection(stringResource(R.string.settings_section_danger)) {
+                    SettingsRow(
+                        title = stringResource(R.string.settings_erase_title),
+                        summary = stringResource(R.string.settings_erase_summary),
+                        onClick = { confirmErase = true },
+                        icon = R.drawable.ic_delete,
+                        enabled = !state.busy,
+                        titleColor = MaterialTheme.colorScheme.error,
+                        iconTint = MaterialTheme.colorScheme.error,
+                    ) {}
+                }
+
                 SettingsSection(stringResource(R.string.settings_section_about)) {
                     AboutCard(version = state.appVersion, onSupport = { context.openUrl(supportUrl) })
                 }
@@ -300,6 +320,16 @@ fun SettingsScreen(
         null -> Unit
     }
 
+    if (confirmErase) {
+        EraseDialog(
+            onConfirm = {
+                confirmErase = false
+                viewModel.eraseAll()
+            },
+            onDismiss = { confirmErase = false },
+        )
+    }
+
     state.pendingRestore?.let { summary ->
         ConfirmDialog(
             title = stringResource(R.string.restore_confirm_title),
@@ -312,6 +342,41 @@ fun SettingsScreen(
             destructive = true,
             onConfirm = viewModel::confirmRestore,
             onDismiss = viewModel::cancelRestore,
+        )
+    }
+}
+
+/** Erasing needs a random code typed in, so it cannot happen by accident. Each opening has a new code. */
+@Composable
+private fun EraseDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val code = rememberSaveable { Random.nextInt(100_000, 1_000_000).toString() }
+    var typed by rememberSaveable { mutableStateOf("") }
+    ConfirmDialog(
+        title = stringResource(R.string.erase_confirm_title),
+        body = stringResource(R.string.erase_confirm_body),
+        confirmLabel = stringResource(R.string.erase_confirm_action),
+        destructive = true,
+        confirmEnabled = typed == code,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    ) {
+        Text(stringResource(R.string.erase_confirm_code_prompt), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            code,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.error,
+            letterSpacing = 6.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = typed,
+            onValueChange = { input -> typed = input.filter { it in '0'..'9' }.take(code.length) },
+            label = { Text(stringResource(R.string.erase_confirm_code_label)) },
+            isError = typed.length == code.length && typed != code,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -332,6 +397,8 @@ private fun android.content.res.Resources.messageText(message: SettingsMessage):
     SettingsMessage.ExportFailed -> getString(R.string.msg_export_failed)
     SettingsMessage.RestoreDone -> getString(R.string.msg_restore_done)
     SettingsMessage.RestoreFailed -> getString(R.string.msg_restore_failed)
+    SettingsMessage.EraseDone -> getString(R.string.msg_erase_done)
+    SettingsMessage.EraseFailed -> getString(R.string.msg_erase_failed)
     SettingsMessage.NotABackup -> getString(R.string.msg_not_a_backup)
     SettingsMessage.ReadFailed -> getString(R.string.msg_read_failed)
     is SettingsMessage.UnsupportedVersion -> getString(R.string.msg_unsupported_version, message.version)
@@ -412,6 +479,7 @@ private fun SettingsRow(
     @DrawableRes icon: Int? = null,
     enabled: Boolean = true,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
     trailing: @Composable () -> Unit,
 ) {
     Row(
@@ -423,7 +491,7 @@ private fun SettingsRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         if (icon != null) {
-            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(painterResource(icon), contentDescription = null, tint = iconTint)
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {

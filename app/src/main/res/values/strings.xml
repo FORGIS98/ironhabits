@@ -321,6 +321,16 @@
     <string name="settings_backup_last_ok">Última copia: %1$s</string>
     <string name="settings_backup_last_folder">%1$s: no se pudo acceder a la carpeta</string>
     <string name="settings_backup_last_failed">%1$s: falló la escritura</string>
+    <string name="settings_section_danger">Empezar de cero</string>
+    <string name="settings_erase_title">Borrar todos los datos</string>
+    <string name="settings_erase_summary">Elimina todos tus hábitos, su historial y los ajustes.</string>
+    <string name="erase_confirm_title">¿Borrar todos los datos?</string>
+    <string name="erase_confirm_body">Se eliminarán todos tus impulsos, rutinas, contadores, días exentos, recordatorios y ajustes. No se puede deshacer.\n\nLas copias que ya hayas guardado no se borran. Si quieres conservar tus datos, exporta una antes.</string>
+    <string name="erase_confirm_code_prompt">Para confirmar, escribe este número:</string>
+    <string name="erase_confirm_code_label">Número de confirmación</string>
+    <string name="erase_confirm_action">Borrar todo</string>
+    <string name="msg_erase_done">Todos los datos se han borrado</string>
+    <string name="msg_erase_failed">No se pudieron borrar los datos</string>
     <string name="restore_confirm_title">¿Restaurar esta copia?</string>
     <string name="restore_confirm_body">Copia del %1$s. Impulsos: %2$d · Rutinas: %3$d · Contadores: %4$d · Días exentos: %5$d.\n\nSe reemplazarán todos tus datos actuales. No se puede deshacer.</string>
     <string name="restore_confirm_action">Restaurar</string>

@@ -109,6 +109,9 @@ class UserPreferencesRepository @Inject constructor(
         it[KEY_CHECK_IN_MINUTE] = checkInTime.toMinute()
     }
 
+    /** Back to factory settings. */
+    suspend fun clear() = edit { it.clear() }
+
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
         dataStore.edit(block)
     }

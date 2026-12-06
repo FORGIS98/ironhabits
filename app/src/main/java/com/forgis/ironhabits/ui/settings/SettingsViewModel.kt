@@ -44,6 +44,8 @@ sealed interface SettingsMessage {
     data object ExportFailed : SettingsMessage
     data object RestoreDone : SettingsMessage
     data object RestoreFailed : SettingsMessage
+    data object EraseDone : SettingsMessage
+    data object EraseFailed : SettingsMessage
     data object NotABackup : SettingsMessage
     data class UnsupportedVersion(val version: Int) : SettingsMessage
     data class InvalidBackup(val issueCount: Int) : SettingsMessage
@@ -194,6 +196,18 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun cancelRestore() = transient.update { it.copy(pendingRestore = null) }
+
+    /** Deletes all data and settings. The screen asks for confirmation first. */
+    fun eraseAll() = busy {
+        val message = try {
+            backups.eraseAll()
+            SettingsMessage.EraseDone
+        } catch (e: android.database.SQLException) {
+            android.util.Log.e(TAG, "Erase failed", e)
+            SettingsMessage.EraseFailed
+        }
+        transient.update { it.copy(message = message) }
+    }
 
     // --- Auto-backup ----------------------------------------------------------------------
 
