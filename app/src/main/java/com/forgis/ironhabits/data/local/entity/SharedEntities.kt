@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDate
 
-/** Day exempt from penalties (illness, travel...): freezes EMA decay, routines become N/A. */
+/** Day exempt from penalties (illness, travel...): no implicit impulse step, routines become N/A. */
 @Entity(tableName = "grace_days")
 data class GraceDayEntity(
     @PrimaryKey val logicalDate: LocalDate,

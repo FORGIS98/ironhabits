@@ -19,7 +19,7 @@ import javax.inject.Singleton
 /**
  * WorkManager jobs:
  * - **Rollover**: a one-shot job armed for just after the next logical day boundary. It closes the
- *   day (EMA snapshots), refreshes widgets and re-arms itself, so it follows day-start changes and
+ *   day (impulse score snapshots), refreshes widgets and re-arms itself, so it follows day-start changes and
  *   DST without drifting like a 24 h periodic job would.
  * - **Auto-backup**: periodic JSON export into the SAF folder chosen by the user.
  */

@@ -1,17 +1,30 @@
 package com.forgis.ironhabits.ui.impulses
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.forgis.ironhabits.R
 import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
+import com.forgis.ironhabits.ui.components.ConfirmDialog
 import com.forgis.ironhabits.ui.components.EditorScaffold
 import com.forgis.ironhabits.ui.components.FormSection
 import com.forgis.ironhabits.ui.components.IronTextField
@@ -66,6 +79,34 @@ fun ImpulseEditorScreen(
             }
         }
         RemindersSection(state.reminders, onChange = viewModel::onRemindersChange)
+        if (!state.isNew) ScoreResetSection(done = state.scoreReset, onReset = viewModel::resetScore)
+    }
+}
+
+@Composable
+private fun ScoreResetSection(done: Boolean, onReset: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    FormSection(stringResource(R.string.impulse_score_title)) {
+        OutlinedButton(onClick = { confirming = true }, enabled = !done, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_restart_alt), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.impulse_score_reset))
+        }
+        Text(
+            stringResource(if (done) R.string.impulse_score_reset_done else R.string.impulse_score_reset_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (confirming) {
+        ConfirmDialog(
+            title = stringResource(R.string.impulse_score_reset_confirm_title),
+            body = stringResource(R.string.impulse_score_reset_confirm_body),
+            confirmLabel = stringResource(R.string.impulse_score_reset_confirm),
+            onConfirm = { confirming = false; onReset() },
+            onDismiss = { confirming = false },
+            destructive = true,
+        )
     }
 }
 

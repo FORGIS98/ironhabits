@@ -20,11 +20,14 @@ internal object BackupMapping {
         appVersion = appVersion,
         preferences = preferences,
         impulseHabits = db.habits.map {
-            ImpulseHabitDto(it.id, it.name, it.description, it.polarity, it.createdAt, it.createdOn, it.sortOrder, it.archived)
+            ImpulseHabitDto(
+                it.id, it.name, it.description, it.polarity, it.createdAt, it.createdOn, it.sortOrder, it.archived,
+                it.scoreResetAt, it.scoreResetOn,
+            )
         },
         impulseEvents = db.events.map { ImpulseEventDto(it.id, it.habitId, it.direction, it.timestamp, it.logicalDate) },
         impulseSnapshots = db.snapshots.map {
-            ImpulseSnapshotDto(it.habitId, it.logicalDate, it.posCount, it.negCount, it.emaScore)
+            ImpulseSnapshotDto(it.habitId, it.logicalDate, it.posCount, it.negCount, it.score)
         },
         routines = db.routines.map {
             RoutineDto(
@@ -51,11 +54,14 @@ internal object BackupMapping {
 
     fun toSnapshot(file: BackupFile) = DatabaseSnapshot(
         habits = file.impulseHabits.map {
-            ImpulseHabitEntity(it.id, it.name, it.description, it.polarity, it.createdAt, it.createdOn, it.sortOrder, it.archived)
+            ImpulseHabitEntity(
+                it.id, it.name, it.description, it.polarity, it.createdAt, it.createdOn, it.sortOrder, it.archived,
+                it.scoreResetAt, it.scoreResetOn,
+            )
         },
         events = file.impulseEvents.map { ImpulseEventEntity(it.id, it.habitId, it.direction, it.timestamp, it.logicalDate) },
         snapshots = file.impulseSnapshots.map {
-            ImpulseDailySnapshotEntity(it.habitId, it.logicalDate, it.posCount, it.negCount, it.emaScore)
+            ImpulseDailySnapshotEntity(it.habitId, it.logicalDate, it.posCount, it.negCount, it.score)
         },
         routines = file.routines.map {
             RoutineEntity(

@@ -19,9 +19,11 @@ private fun sample() = BackupFile(
     exportedAt = NOW,
     appVersion = "1.0",
     preferences = BackupPreferences(dayStartMinute = 120, hapticsEnabled = true, checkInEnabled = true, checkInMinute = 1260),
-    impulseHabits = listOf(ImpulseHabitDto(1, "Agua", "8 vasos", ImpulsePolarity.POSITIVE_ONLY, NOW, DAY, 0, false)),
+    impulseHabits = listOf(
+        ImpulseHabitDto(1, "Agua", "8 vasos", ImpulsePolarity.POSITIVE_ONLY, NOW, DAY, 0, false, NOW, DAY.plusDays(30)),
+    ),
     impulseEvents = listOf(ImpulseEventDto(10, 1, ImpulseDirection.POSITIVE, NOW, DAY)),
-    impulseSnapshots = listOf(ImpulseSnapshotDto(1, DAY, 1, 0, 0.115)),
+    impulseSnapshots = listOf(ImpulseSnapshotDto(1, DAY, 1, 0, -12.5)),
     routines = listOf(
         RoutineDto(2, "Correr", null, MeasureType.QUANTITY, 5000.0, "m", RecurrenceType.WEEKLY_DAYS, 0b0101010, 1, DAY, NOW, 0, false),
         RoutineDto(
@@ -47,10 +49,22 @@ class BackupCodecTest {
     @Test
     fun `v1 backups without timesPerInterval still decode as once per interval`() {
         val v1 = BackupCodec.encode(sample())
-            .replace("\"schemaVersion\": 2", "\"schemaVersion\": 1")
+            .replace("\"schemaVersion\": 3", "\"schemaVersion\": 1")
             .replace(Regex(",\\s*\"timesPerInterval\": \\d+"), "")
         val routines = BackupCodec.decode(v1).routines
         assertEquals(listOf(1, 1), routines.map { it.timesPerInterval })
+    }
+
+    @Test
+    fun `v2 backups decode without reset and drop their old-scale EMA snapshots`() {
+        val v2 = BackupCodec.encode(sample())
+            .replace("\"schemaVersion\": 3", "\"schemaVersion\": 2")
+            .replace(Regex(",\\s*\"scoreResetAt\": \"[^\"]+\",\\s*\"scoreResetOn\": \"[^\"]+\""), "")
+            .replace("\"score\": -12.5", "\"emaScore\": 0.115")
+        val file = BackupCodec.decode(v2)
+        assertEquals(emptyList<ImpulseSnapshotDto>(), file.impulseSnapshots)
+        assertEquals(null, file.impulseHabits.single().scoreResetAt)
+        assertEquals(null, file.impulseHabits.single().scoreResetOn)
     }
 
     @Test
@@ -75,8 +89,8 @@ class BackupCodecTest {
 
         @Test
         fun `newer schema`() {
-            val json = BackupCodec.encode(sample()).replace("\"schemaVersion\": 2", "\"schemaVersion\": 3")
-            assertEquals(3, assertThrows<BackupException.UnsupportedVersion> { BackupCodec.decode(json) }.version)
+            val json = BackupCodec.encode(sample()).replace("\"schemaVersion\": 3", "\"schemaVersion\": 4")
+            assertEquals(4, assertThrows<BackupException.UnsupportedVersion> { BackupCodec.decode(json) }.version)
         }
 
         @Test
@@ -117,14 +131,14 @@ class BackupCodecTest {
         fun `duplicates and out-of-range values are reported`() {
             val habit = sample().impulseHabits.single()
             val file = sample().copy(
-                impulseHabits = listOf(habit, habit),
-                impulseSnapshots = listOf(ImpulseSnapshotDto(1, DAY, 0, 0, 1.5)),
+                impulseHabits = listOf(habit, habit.copy(scoreResetOn = null)),
+                impulseSnapshots = listOf(ImpulseSnapshotDto(1, DAY, 0, 0, 21.3)),
                 routines = sample().routines.map { it.copy(targetValue = 0.0, weekDaysMask = 0, timesPerInterval = 9) },
                 reminders = listOf(ReminderDto(5, impulseHabitId = 1, routineId = 2, minuteOfDay = 1440, daysMask = 0, enabled = true)),
                 preferences = sample().preferences.copy(dayStartMinute = -1),
             )
             val issues = BackupValidator.validate(file)
-            listOf("Duplicate impulseHabits.id", "emaScore", "targetValue", "timesPerInterval", "WEEKLY_DAYS", "exactly one", "minuteOfDay", "daysMask", "dayStartMinute")
+            listOf("Duplicate impulseHabits.id", "scoreResetAt and scoreResetOn", "score out of", "targetValue", "timesPerInterval", "WEEKLY_DAYS", "exactly one", "minuteOfDay", "daysMask", "dayStartMinute")
                 .forEach { key -> assertTrue(issues.any { key in it }, "Missing '$key' in $issues") }
         }
 

@@ -43,8 +43,15 @@ data class BackupFile(
         /**
          * v2: `routines[].timesPerInterval` ("K times every N days"). v1 files still decode, the
          * field defaulting to 1; the bump makes older apps reject v2 files with a clear error.
+         *
+         * v3: impulse score in `[-47.27, 21.27]` (`impulseSnapshots[].score`, was the EMA
+         * `emaScore` in `[-1, 1]`) and `impulseHabits[].scoreResetAt/On`. Snapshots of older files
+         * are on the old scale, so they are dropped on import and rebuilt from the events.
          */
-        const val SCHEMA_VERSION = 2
+        const val SCHEMA_VERSION = 3
+
+        /** First version whose impulse snapshots use the current score scale. */
+        const val SCORE_SCALE_VERSION = 3
     }
 }
 
@@ -66,6 +73,9 @@ data class ImpulseHabitDto(
     @Serializable(with = LocalDateIso::class) val createdOn: LocalDate,
     val sortOrder: Int,
     val archived: Boolean,
+    /** Added in schema v3; `null` if the score was never reset. */
+    @Serializable(with = InstantIso::class) val scoreResetAt: Instant? = null,
+    @Serializable(with = LocalDateIso::class) val scoreResetOn: LocalDate? = null,
 )
 
 @Serializable
@@ -83,7 +93,7 @@ data class ImpulseSnapshotDto(
     @Serializable(with = LocalDateIso::class) val logicalDate: LocalDate,
     val posCount: Int,
     val negCount: Int,
-    val emaScore: Double,
+    val score: Double,
 )
 
 @Serializable

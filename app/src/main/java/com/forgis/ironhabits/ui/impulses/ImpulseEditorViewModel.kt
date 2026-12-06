@@ -31,6 +31,8 @@ data class ImpulseEditorState(
     val originalPolarity: ImpulsePolarity? = null,
     val reminders: List<ReminderDraft> = emptyList(),
     val finished: Boolean = false,
+    /** Set once the score was reset from this screen, to confirm it to the user. */
+    val scoreReset: Boolean = false,
 ) {
     val canSave: Boolean get() = loaded && name.isNotBlank()
     val polarityChanged: Boolean get() = originalPolarity != null && originalPolarity != polarity
@@ -93,6 +95,15 @@ class ImpulseEditorViewModel @Inject constructor(
             }
             scheduler.replace(ReminderTarget.Impulse(id), current.reminders)
             _state.update { it.copy(finished = true) }
+        }
+    }
+
+    /** Restarts the score from neutral (yellow); name, type and history are kept. Applied at once. */
+    fun resetScore() {
+        if (isNew) return
+        viewModelScope.launch {
+            repository.resetScore(habitId)
+            _state.update { it.copy(scoreReset = true) }
         }
     }
 

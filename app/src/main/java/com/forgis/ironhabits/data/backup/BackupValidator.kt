@@ -1,5 +1,6 @@
 package com.forgis.ironhabits.data.backup
 
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreEngine
 import com.forgis.ironhabits.domain.routine.RecurrenceType
 import com.forgis.ironhabits.domain.routine.WeekDaysMask
 
@@ -43,6 +44,9 @@ object BackupValidator {
         file.impulseHabits.forEachIndexed { i, h ->
             check(h.id > 0) { "impulseHabits[$i].id must be positive" }
             check(h.name.isNotBlank()) { "impulseHabits[$i].name is blank" }
+            check((h.scoreResetAt == null) == (h.scoreResetOn == null)) {
+                "impulseHabits[$i] must set both scoreResetAt and scoreResetOn, or neither"
+            }
         }
         file.impulseEvents.forEachIndexed { i, e ->
             check(e.habitId in habits) { "impulseEvents[$i].habitId=${e.habitId} references a missing habit" }
@@ -50,7 +54,9 @@ object BackupValidator {
         file.impulseSnapshots.forEachIndexed { i, s ->
             check(s.habitId in habits) { "impulseSnapshots[$i].habitId=${s.habitId} references a missing habit" }
             check(s.posCount >= 0 && s.negCount >= 0) { "impulseSnapshots[$i] has negative counts" }
-            check(s.emaScore.isFinite() && s.emaScore in -1.0..1.0) { "impulseSnapshots[$i].emaScore out of [-1, 1]: ${s.emaScore}" }
+            check(s.score.isFinite() && s.score in ImpulseScoreEngine.MIN_SCORE..ImpulseScoreEngine.MAX_SCORE) {
+                "impulseSnapshots[$i].score out of [${ImpulseScoreEngine.MIN_SCORE}, ${ImpulseScoreEngine.MAX_SCORE}]: ${s.score}"
+            }
         }
         file.routines.forEachIndexed { i, r ->
             check(r.id > 0) { "routines[$i].id must be positive" }

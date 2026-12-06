@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import com.forgis.ironhabits.domain.impulse.ImpulseDirection
 import com.forgis.ironhabits.domain.impulse.ImpulseRepository
+import com.forgis.ironhabits.domain.impulse.ImpulseRolloverUseCase
 import com.forgis.ironhabits.domain.reminder.ReminderRepository
 import com.forgis.ironhabits.domain.routine.RoutineRepository
 import com.forgis.ironhabits.domain.time.LogicalDateProvider
@@ -29,6 +30,7 @@ interface ReceiverEntryPoint {
     fun notifier(): ReminderNotifier
     fun reminders(): ReminderRepository
     fun impulses(): ImpulseRepository
+    fun rollover(): ImpulseRolloverUseCase
     fun routines(): RoutineRepository
     fun dates(): LogicalDateProvider
     fun widgets(): WidgetRefresher
@@ -84,6 +86,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 val direction = ImpulseDirection.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_DIRECTION) }
                     ?: return@runAsync
                 impulses().getHabit(id) ?: return@runAsync
+                rollover().closePendingDays()
                 impulses().recordTap(id, direction)
                 notifier().showImpulse(id, silent = true)
                 widgets().refreshAll()

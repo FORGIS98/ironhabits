@@ -196,7 +196,7 @@ object AiReportJson {
             put("days", report.days)
             put("graceDays", report.graceDays)
         }
-        put("scoreScale", "EMA in [-1,1], >0 is good")
+        put("scoreScale", "[-47.27, 21.27], starts at 0; >=1 green, >=5 light blue, >=10 bright blue, <=-1 orange, <-10 red, <-20 dark red")
         putJsonArray("impulses") {
             report.impulses.forEach { i ->
                 add(

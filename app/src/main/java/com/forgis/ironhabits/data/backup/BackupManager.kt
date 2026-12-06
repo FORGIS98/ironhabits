@@ -80,7 +80,7 @@ class BackupManager @Inject constructor(
 
     /**
      * Replaces the whole database with [file] in one transaction, then rebuilds everything derived
-     * from it: alarms, missing EMA snapshots, widgets and the rollover job.
+     * from it: alarms, missing impulse score snapshots, widgets and the rollover job.
      */
     suspend fun restore(file: BackupFile) {
         val previousTargets = dao.reminders().mapNotNull { r ->

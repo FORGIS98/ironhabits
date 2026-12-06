@@ -31,9 +31,9 @@ import androidx.glance.text.Text
 import com.forgis.ironhabits.MainActivity
 import com.forgis.ironhabits.R
 import com.forgis.ironhabits.domain.impulse.DailyImpulseCount
-import com.forgis.ironhabits.domain.impulse.EmaEngine
 import com.forgis.ironhabits.domain.impulse.ImpulseDirection
 import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreEngine
 import com.forgis.ironhabits.ui.format.Formats
 import com.forgis.ironhabits.ui.theme.SemanticColors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -89,11 +89,12 @@ class ImpulseWidget : GlanceAppWidget() {
                 deps.impulses().observeHabits(),
                 deps.impulses().observeCountsBetween(today, today),
                 deps.impulses().observeLatestSnapshots(),
-            ) { habits, counts, snapshots ->
+                deps.impulses().observeTapsOn(today),
+            ) { habits, counts, snapshots, taps ->
                 habits.map { habit ->
                     val count = counts[habit.id]?.get(today) ?: DailyImpulseCount.EMPTY
-                    val base = snapshots[habit.id]?.takeIf { it.date < today }?.score ?: EmaEngine.INITIAL_SCORE
-                    ImpulseWidgetItem(habit.id, habit.name, habit.polarity, count, EmaEngine.liveScore(base, count))
+                    val score = ImpulseScoreEngine.currentScore(habit, today, snapshots[habit.id], taps[habit.id].orEmpty())
+                    ImpulseWidgetItem(habit.id, habit.name, habit.polarity, count, score)
                 }
             }
         }
@@ -147,6 +148,7 @@ class ImpulseTapCallback : ActionCallback {
         val direction = ImpulseDirection.entries.firstOrNull { it.name == parameters[DIRECTION] } ?: return
         val deps = context.widgetDeps()
         deps.impulses().getHabit(habitId) ?: return
+        deps.rollover().closePendingDays()
         deps.impulses().recordTap(habitId, direction)
         deps.refresher().refreshAll()
     }

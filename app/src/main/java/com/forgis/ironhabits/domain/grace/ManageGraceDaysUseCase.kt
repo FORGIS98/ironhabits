@@ -5,7 +5,7 @@ import com.forgis.ironhabits.domain.time.LogicalDateProvider
 import javax.inject.Inject
 
 /**
- * Adds or removes grace days. Routines read grace days live, but impulse EMA snapshots of closed
+ * Adds or removes grace days. Routines read grace days live, but impulse score snapshots of closed
  * days are persisted, so changing a past day replays every habit from that day on.
  */
 class ManageGraceDaysUseCase @Inject constructor(

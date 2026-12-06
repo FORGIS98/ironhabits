@@ -1,8 +1,11 @@
 package com.forgis.ironhabits.ui.analytics
 
-import com.forgis.ironhabits.domain.impulse.DailyImpulseCount
-import com.forgis.ironhabits.domain.impulse.EmaEngine
 import com.forgis.ironhabits.domain.impulse.ImpulseDaySnapshot
+import com.forgis.ironhabits.domain.impulse.ImpulseDirection
+import com.forgis.ironhabits.domain.impulse.ImpulseHabit
+import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreEngine
+import com.forgis.ironhabits.domain.impulse.ImpulseTap
 import com.forgis.ironhabits.domain.routine.DayAggregate
 import com.forgis.ironhabits.domain.routine.DayStatus
 import com.forgis.ironhabits.domain.routine.MeasureType
@@ -37,21 +40,23 @@ class AnalyticsBuildersTest {
 
         @Test
         fun `points are closed snapshots in range plus today's live score`() {
-            val snapshots = (1..10).map { ImpulseDaySnapshot(TODAY.minusDays(it.toLong()), 0, 0, it / 20.0) }
-            val points = ImpulseTrendBuilder.points(snapshots, TODAY.minusDays(6), TODAY, DailyImpulseCount(1, 0))
+            val habit = ImpulseHabit(1, "h", null, ImpulsePolarity.BIDIRECTIONAL, created, 0)
+            val snapshots = (1..10).map { ImpulseDaySnapshot(TODAY.minusDays(it.toLong()), 0, 0, it / 2.0) }
+            val taps = listOf(ImpulseTap(ImpulseDirection.POSITIVE, TODAY.atStartOfDay().toInstant(java.time.ZoneOffset.UTC)))
+            val points = ImpulseTrendBuilder.points(habit, snapshots, TODAY.minusDays(6), TODAY, taps)
             assertEquals(7, points.size)
             assertEquals(TODAY.minusDays(6), points.first().date)
             assertEquals(TODAY, points.last().date)
-            assertEquals(EmaEngine.liveScore(1 / 20.0, DailyImpulseCount(1, 0)), points.last().score, 1e-12)
+            assertEquals(ImpulseScoreEngine.step(1 / 2.0, ImpulseDirection.POSITIVE), points.last().score, 1e-12)
         }
 
         @Test
         fun `stats`() {
-            val pts = listOf(ScorePoint(TODAY.minusDays(2), -0.2), ScorePoint(TODAY.minusDays(1), 0.1), ScorePoint(TODAY, 0.3))
+            val pts = listOf(ScorePoint(TODAY.minusDays(2), -2.0), ScorePoint(TODAY.minusDays(1), 0.5), ScorePoint(TODAY, 3.0))
             val stats = ImpulseTrendBuilder.stats(pts)!!
-            assertEquals(0.3, stats.current, 1e-12)
-            assertEquals(0.5, stats.change, 1e-12)
-            assertEquals(2.0 / 3, stats.positiveShare, 1e-12)
+            assertEquals(3.0, stats.current, 1e-12)
+            assertEquals(5.0, stats.change, 1e-12)
+            assertEquals(1.0 / 3, stats.positiveShare, 1e-12, "Only green or better counts; 0.5 is still yellow")
             assertNull(ImpulseTrendBuilder.stats(emptyList()))
         }
     }

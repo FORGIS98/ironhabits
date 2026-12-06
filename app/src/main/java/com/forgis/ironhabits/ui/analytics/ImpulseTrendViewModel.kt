@@ -3,7 +3,6 @@ package com.forgis.ironhabits.ui.analytics
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.forgis.ironhabits.domain.impulse.DailyImpulseCount
 import com.forgis.ironhabits.domain.impulse.ImpulseRepository
 import com.forgis.ironhabits.domain.impulse.ImpulseRolloverUseCase
 import com.forgis.ironhabits.domain.time.LogicalDateProvider
@@ -45,10 +44,9 @@ class ImpulseTrendViewModel @Inject constructor(
                     val from = ImpulseTrendBuilder.rangeStart(r, day, habit.createdOn)
                     combine(
                         repository.observeSnapshotsSince(habit.id, from),
-                        repository.observeCountsBetween(day, day),
-                    ) { snapshots, counts ->
-                        val todayCount = counts[habit.id]?.get(day) ?: DailyImpulseCount.EMPTY
-                        val points = ImpulseTrendBuilder.points(snapshots, from, day, todayCount)
+                        repository.observeTapsOn(day),
+                    ) { snapshots, taps ->
+                        val points = ImpulseTrendBuilder.points(habit, snapshots, from, day, taps[habit.id].orEmpty())
                         ImpulseTrendUiState(
                             loading = false,
                             habits = options,

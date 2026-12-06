@@ -10,6 +10,7 @@ import com.forgis.ironhabits.domain.impulse.ImpulseDirection
 import com.forgis.ironhabits.domain.impulse.ImpulseHabit
 import com.forgis.ironhabits.domain.impulse.ImpulseHabitDraft
 import com.forgis.ironhabits.domain.impulse.ImpulseRepository
+import com.forgis.ironhabits.domain.impulse.ImpulseTap
 import com.forgis.ironhabits.domain.time.LogicalDateProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -66,6 +67,11 @@ class ImpulseRepositoryImpl @Inject constructor(
     override suspend fun undoLastTap(habitId: Long, direction: ImpulseDirection): Boolean =
         dao.deleteLatestEvent(habitId, direction, dates.today()) > 0
 
+    override suspend fun resetScore(habitId: Long) {
+        val now = dates.now()
+        dao.resetScore(habitId, now, dates.logicalDateOf(now))
+    }
+
     override fun observeCountsBetween(from: LocalDate, to: LocalDate): Flow<Map<Long, Map<LocalDate, DailyImpulseCount>>> =
         dao.observeCountsBetween(from, to).map { rows ->
             rows.groupBy { it.habitId }.mapValues { (_, perHabit) ->
@@ -75,6 +81,14 @@ class ImpulseRepositoryImpl @Inject constructor(
 
     override suspend fun getDailyCounts(habitId: Long, from: LocalDate, to: LocalDate): Map<LocalDate, DailyImpulseCount> =
         dao.getDailyCounts(habitId, from, to).associate { it.logicalDate to DailyImpulseCount(it.positive, it.negative) }
+
+    override fun observeTapsOn(date: LocalDate): Flow<Map<Long, List<ImpulseTap>>> =
+        dao.observeEventsOn(date).map { events ->
+            events.groupBy({ it.habitId }, { ImpulseTap(it.direction, it.timestamp) })
+        }
+
+    override suspend fun getTaps(habitId: Long, from: LocalDate, to: LocalDate): Map<LocalDate, List<ImpulseTap>> =
+        dao.getEvents(habitId, from, to).groupBy({ it.logicalDate }, { ImpulseTap(it.direction, it.timestamp) })
 
     override fun observeLatestSnapshots(): Flow<Map<Long, ImpulseDaySnapshot>> =
         dao.observeLatestSnapshots().map { list -> list.associate { it.habitId to it.toDomain() } }
@@ -96,8 +110,8 @@ class ImpulseRepositoryImpl @Inject constructor(
         )
 
     private fun ImpulseHabitEntity.toDomain() =
-        ImpulseHabit(id, name, description, polarity, createdOn, sortOrder)
+        ImpulseHabit(id, name, description, polarity, createdOn, sortOrder, scoreResetAt, scoreResetOn)
 
     private fun ImpulseDailySnapshotEntity.toDomain() =
-        ImpulseDaySnapshot(logicalDate, posCount, negCount, emaScore)
+        ImpulseDaySnapshot(logicalDate, posCount, negCount, score)
 }

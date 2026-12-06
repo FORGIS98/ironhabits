@@ -2,6 +2,7 @@ package com.forgis.ironhabits.data.backup
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -47,8 +48,15 @@ object BackupCodec {
             ?: throw BackupException.NotABackup("Missing schemaVersion")
         if (version > BackupFile.SCHEMA_VERSION || version < 1) throw BackupException.UnsupportedVersion(version)
 
+        // Snapshots before v3 hold EMA scores on another scale: drop them, the rollover run after
+        // every restore rebuilds them from the events.
+        val current = if (version < BackupFile.SCORE_SCALE_VERSION) {
+            JsonObject(root + ("impulseSnapshots" to JsonArray(emptyList())))
+        } else {
+            root
+        }
         val file = try {
-            json.decodeFromJsonElement(BackupFile.serializer(), root)
+            json.decodeFromJsonElement(BackupFile.serializer(), current)
         } catch (e: SerializationException) {
             throw BackupException.Invalid(listOf(e.message ?: "Schema mismatch"))
         } catch (e: DateTimeParseException) {

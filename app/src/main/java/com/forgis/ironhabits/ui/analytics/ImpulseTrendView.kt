@@ -24,11 +24,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.forgis.ironhabits.R
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreLevel
 import com.forgis.ironhabits.ui.components.EmptyState
 import com.forgis.ironhabits.ui.components.IronCard
 import com.forgis.ironhabits.ui.components.IronSegmentedControl
 import com.forgis.ironhabits.ui.format.Formats
 import com.forgis.ironhabits.ui.theme.IronPalette
+import com.forgis.ironhabits.ui.theme.SemanticColors
 
 @Composable
 fun ImpulseTrendView(viewModel: ImpulseTrendViewModel = hiltViewModel()) {
@@ -66,11 +68,17 @@ fun ImpulseTrendView(viewModel: ImpulseTrendViewModel = hiltViewModel()) {
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         IronCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            ScoreChart(state.points, Modifier.padding(16.dp))
+            Column(Modifier.padding(16.dp)) {
+                ScoreChart(state.points)
+                StatusLegend(
+                    ImpulseLevelLabels.map { (level, label) -> SemanticColors.levelColor(level) to label },
+                    Modifier.padding(top = 12.dp),
+                )
+            }
         }
         state.stats?.let { stats ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
-                StatTile(stringResource(R.string.analytics_trend_current), Formats.signedScore(stats.current), signColor(stats.current), Modifier.weight(1f))
+                StatTile(stringResource(R.string.analytics_trend_current), Formats.signedScore(stats.current), SemanticColors.scoreColor(stats.current), Modifier.weight(1f))
                 StatTile(stringResource(R.string.analytics_trend_change), Formats.signedScore(stats.change), signColor(stats.change), Modifier.weight(1f))
                 StatTile(stringResource(R.string.analytics_trend_positive_share), Formats.percent(stats.positiveShare), null, Modifier.weight(1f))
             }
@@ -78,7 +86,17 @@ fun ImpulseTrendView(viewModel: ImpulseTrendViewModel = hiltViewModel()) {
     }
 }
 
-/** Solid green / red by sign (the score gradient is too grey near zero to read as text). */
+private val ImpulseLevelLabels = listOf(
+    ImpulseScoreLevel.BRIGHT_BLUE to R.string.legend_impulse_bright_blue,
+    ImpulseScoreLevel.LIGHT_BLUE to R.string.legend_impulse_light_blue,
+    ImpulseScoreLevel.GREEN to R.string.legend_impulse_green,
+    ImpulseScoreLevel.YELLOW to R.string.legend_impulse_yellow,
+    ImpulseScoreLevel.ORANGE to R.string.legend_impulse_orange,
+    ImpulseScoreLevel.RED to R.string.legend_impulse_red,
+    ImpulseScoreLevel.DARK_RED to R.string.legend_impulse_dark_red,
+)
+
+/** Solid green / red by sign of a change. */
 private fun signColor(value: Double): Color? = when {
     value >= 0.005 -> IronPalette.ScorePositive
     value <= -0.005 -> IronPalette.ScoreNegative

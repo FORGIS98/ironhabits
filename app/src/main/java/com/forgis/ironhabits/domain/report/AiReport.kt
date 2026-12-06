@@ -3,10 +3,11 @@ package com.forgis.ironhabits.domain.report
 import com.forgis.ironhabits.domain.counter.Counter
 import com.forgis.ironhabits.domain.counter.CounterAttempt
 import com.forgis.ironhabits.domain.impulse.DailyImpulseCount
-import com.forgis.ironhabits.domain.impulse.EmaEngine
 import com.forgis.ironhabits.domain.impulse.ImpulseDaySnapshot
 import com.forgis.ironhabits.domain.impulse.ImpulseHabit
 import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreEngine
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreLevel
 import com.forgis.ironhabits.domain.routine.DayRequirement
 import com.forgis.ironhabits.domain.routine.DayStatus
 import com.forgis.ironhabits.domain.routine.Routine
@@ -48,7 +49,7 @@ data class ImpulseReport(
     val positiveTaps: Int,
     val negativeTaps: Int,
     val activeDays: Int,
-    /** Share of closed days in the period that ended with a score > 0; `null` without data. */
+    /** Share of closed days in the period that ended green or better; `null` without data. */
     val greenShare: Double?,
 ) {
     val change: Double get() = endScore - startScore
@@ -88,8 +89,8 @@ data class CounterReport(
 
 object AiReportBuilder {
 
-    /** A score change below this magnitude is reported as stable. */
-    const val TREND_THRESHOLD = 0.1
+    /** A score change below this magnitude (one step from neutral) is reported as stable. */
+    const val TREND_THRESHOLD = 1.0
 
     /** Only streaks at least this long are worth reporting when they break. */
     const val MIN_BROKEN_STREAK = 3
@@ -157,7 +158,7 @@ object AiReportBuilder {
         counts: Map<LocalDate, DailyImpulseCount>,
         period: ClosedRange<LocalDate>,
     ): ImpulseReport {
-        val start = snapshots.lastOrNull { it.date < period.start }?.score ?: EmaEngine.INITIAL_SCORE
+        val start = snapshots.lastOrNull { it.date < period.start }?.score ?: ImpulseScoreEngine.INITIAL_SCORE
         val inPeriod = snapshots.filter { it.date in period }
         val end = inPeriod.lastOrNull()?.score ?: start
         val change = end - start
@@ -177,7 +178,7 @@ object AiReportBuilder {
             positiveTaps = periodCounts.sumOf { it.positive },
             negativeTaps = periodCounts.sumOf { it.negative },
             activeDays = periodCounts.count { it.hasActivity },
-            greenShare = if (inPeriod.isEmpty()) null else inPeriod.count { it.score > 0 }.toDouble() / inPeriod.size,
+            greenShare = if (inPeriod.isEmpty()) null else inPeriod.count { ImpulseScoreLevel.of(it.score) >= ImpulseScoreLevel.GREEN }.toDouble() / inPeriod.size,
         )
     }
 

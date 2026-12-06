@@ -33,7 +33,7 @@ object Formats {
     fun parseNumber(text: String): Double? =
         text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
 
-    /** EMA score with explicit sign and two decimals: "+0,42", "−0,15", "0,00". */
+    /** Impulse score with explicit sign and two decimals: "+5,64", "−10,07", "0,00". */
     fun signedScore(score: Double): String {
         val body = NumberFormat.getNumberInstance(Locale).apply {
             minimumFractionDigits = 2

@@ -20,6 +20,10 @@ data class ImpulseHabitEntity(
     val createdOn: LocalDate,
     val sortOrder: Int = 0,
     val archived: Boolean = false,
+    /** Last manual score reset (see `ImpulseRepository.resetScore`); `null` if never reset. */
+    val scoreResetAt: Instant? = null,
+    /** Logical date of [scoreResetAt], resolved at write time like event dates. */
+    val scoreResetOn: LocalDate? = null,
 )
 
 /**
@@ -46,7 +50,7 @@ data class ImpulseEventEntity(
     val logicalDate: LocalDate,
 )
 
-/** Closed-day EMA snapshot. Feeds the analytics chart and seeds the next rollover. */
+/** Closed-day score snapshot. Feeds the analytics chart and seeds the next rollover. */
 @Entity(
     tableName = "impulse_daily_snapshots",
     primaryKeys = ["habitId", "logicalDate"],
@@ -64,7 +68,7 @@ data class ImpulseDailySnapshotEntity(
     val logicalDate: LocalDate,
     val posCount: Int,
     val negCount: Int,
-    val emaScore: Double,
+    val score: Double,
 )
 
 /** Projection for `GROUP BY logicalDate` count queries. */

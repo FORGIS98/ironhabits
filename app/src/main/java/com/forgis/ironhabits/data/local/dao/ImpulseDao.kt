@@ -12,6 +12,7 @@ import com.forgis.ironhabits.data.local.entity.ImpulseEventEntity
 import com.forgis.ironhabits.data.local.entity.ImpulseHabitEntity
 import com.forgis.ironhabits.domain.impulse.ImpulseDirection
 import kotlinx.coroutines.flow.Flow
+import java.time.Instant
 import java.time.LocalDate
 
 @Dao
@@ -37,6 +38,16 @@ interface ImpulseDao {
     @Query("DELETE FROM impulse_habits WHERE id = :id")
     suspend fun deleteHabit(id: Long)
 
+    @Query("UPDATE impulse_habits SET scoreResetAt = :at, scoreResetOn = :on WHERE id = :id")
+    suspend fun setScoreReset(id: Long, at: Instant, on: LocalDate)
+
+    /** Manual reset: the score restarts on [on], so any snapshot from that day on is stale. */
+    @Transaction
+    suspend fun resetScore(id: Long, at: Instant, on: LocalDate) {
+        setScoreReset(id, at, on)
+        deleteSnapshotsFrom(id, on)
+    }
+
     // --- Events -----------------------------------------------------------------------------
 
     @Insert
@@ -53,6 +64,17 @@ interface ImpulseDao {
         """,
     )
     suspend fun deleteLatestEvent(habitId: Long, direction: ImpulseDirection, logicalDate: LocalDate): Int
+
+    /** Taps of one habit within `[from, to]`, in the order they happened. */
+    @Query(
+        "SELECT * FROM impulse_events WHERE habitId = :habitId AND logicalDate BETWEEN :from AND :to " +
+            "ORDER BY logicalDate, timestamp, id",
+    )
+    suspend fun getEvents(habitId: Long, from: LocalDate, to: LocalDate): List<ImpulseEventEntity>
+
+    /** Every tap of [logicalDate], in the order it happened (drives live scores). */
+    @Query("SELECT * FROM impulse_events WHERE logicalDate = :logicalDate ORDER BY timestamp, id")
+    fun observeEventsOn(logicalDate: LocalDate): Flow<List<ImpulseEventEntity>>
 
     @Query(
         """

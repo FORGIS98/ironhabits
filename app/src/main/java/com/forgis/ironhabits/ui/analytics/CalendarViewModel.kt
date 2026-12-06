@@ -81,7 +81,7 @@ class CalendarViewModel @Inject constructor(
         savedState[KEY_SELECTED] = date.toEpochDay()
     }
 
-    /** Marks or unmarks [date] as a grace day (EMA history is replayed if needed). */
+    /** Marks or unmarks [date] as a grace day (impulse score history is replayed if needed). */
     fun setGrace(date: LocalDate, grace: Boolean) {
         viewModelScope.launch {
             if (grace) graceDays.add(GraceDay(date, null)) else graceDays.remove(date)

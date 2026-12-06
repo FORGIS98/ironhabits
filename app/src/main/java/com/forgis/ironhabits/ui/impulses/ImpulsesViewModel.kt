@@ -36,12 +36,17 @@ class ImpulsesViewModel @Inject constructor(
                 repository.observeHabits(),
                 repository.observeCountsBetween(day.minusDays(6), day),
                 repository.observeLatestSnapshots(),
-            ) { habits, counts, snapshots -> ImpulsesStateBuilder.build(day, habits, counts, snapshots) }
+                repository.observeTapsOn(day),
+            ) { habits, counts, snapshots, taps -> ImpulsesStateBuilder.build(day, habits, counts, snapshots, taps) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ImpulsesUiState())
 
+    /** Closes any pending day first, so the tap lands on an up-to-date score. */
     fun tap(habitId: Long, direction: ImpulseDirection) {
-        viewModelScope.launch { repository.recordTap(habitId, direction) }
+        viewModelScope.launch {
+            rollover.closePendingDays()
+            repository.recordTap(habitId, direction)
+        }
     }
 
     fun undo(habitId: Long, direction: ImpulseDirection) {

@@ -35,6 +35,33 @@ class AppMigrationsTest {
         }
     }
 
+    @Test
+    fun migrate2To3_dropsOldScaleSnapshotsKeepsEventsAndAddsReset() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL(
+                "INSERT INTO impulse_habits (id, name, polarity, createdAt, createdOn, sortOrder, archived) " +
+                    "VALUES (1, 'Agua', 'POSITIVE_ONLY', 0, 20394, 0, 0)",
+            )
+            db.execSQL("INSERT INTO impulse_events (id, habitId, direction, timestamp, logicalDate) VALUES (1, 1, 'POSITIVE', 0, 20394)")
+            db.execSQL("INSERT INTO impulse_daily_snapshots (habitId, logicalDate, posCount, negCount, emaScore) VALUES (1, 20394, 1, 0, 0.12)")
+        }
+
+        helper.runMigrationsAndValidate(DB, 3, true, AppMigrations.MIGRATION_2_3).use { db ->
+            db.query("SELECT COUNT(*) FROM impulse_daily_snapshots").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM impulse_events").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+            db.query("SELECT scoreResetAt IS NULL AND scoreResetOn IS NULL FROM impulse_habits WHERE id = 1").use { c ->
+                c.moveToFirst()
+                assertEquals(1, c.getInt(0))
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

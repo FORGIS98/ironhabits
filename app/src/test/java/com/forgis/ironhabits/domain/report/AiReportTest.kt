@@ -63,9 +63,9 @@ class AiReportTest {
         habits = listOf(habit, newHabit),
         snapshots = mapOf(
             1L to listOf(
-                ImpulseDaySnapshot(d(11, 2), 0, 0, -0.2),
-                ImpulseDaySnapshot(d(11, 10), 3, 0, 0.1),
-                ImpulseDaySnapshot(d(12, 2), 0, 1, 0.4),
+                ImpulseDaySnapshot(d(11, 2), 0, 0, -2.0),
+                ImpulseDaySnapshot(d(11, 10), 3, 0, 1.5),
+                ImpulseDaySnapshot(d(12, 2), 0, 1, 4.0),
             ),
         ),
         counts = mapOf(
@@ -87,11 +87,11 @@ class AiReportTest {
     @Test
     fun `impulse summary`() {
         val i = report.impulses.single() // the habit created today has no closed day yet
-        assertEquals(-0.2, i.startScore, 1e-12)
-        assertEquals(0.4, i.endScore, 1e-12)
-        assertEquals(0.6, i.change, 1e-12)
+        assertEquals(-2.0, i.startScore, 1e-12)
+        assertEquals(4.0, i.endScore, 1e-12)
+        assertEquals(6.0, i.change, 1e-12)
         assertEquals(Trend.IMPROVING, i.trend)
-        assertEquals(0.1, i.minScore, 1e-12)
+        assertEquals(1.5, i.minScore, 1e-12)
         assertEquals(3, i.positiveTaps)
         assertEquals(1, i.negativeTaps)
         assertEquals(2, i.activeDays)
@@ -156,7 +156,7 @@ class AiReportTest {
         assertEquals(0.8, routineJson.getValue("rate").jsonPrimitive.double, 1e-12)
         assertEquals("daily", routineJson.getValue("recurrence").jsonPrimitive.content)
         assertEquals(5, routineJson.getValue("broken").jsonArray.single().jsonObject.getValue("length").jsonPrimitive.int)
-        assertEquals(0.6, json.getValue("impulses").jsonArray.single().jsonObject.getValue("change").jsonPrimitive.double, 1e-12)
+        assertEquals(6.0, json.getValue("impulses").jsonArray.single().jsonObject.getValue("change").jsonPrimitive.double, 1e-12)
     }
 
     @Test

@@ -25,10 +25,18 @@ object IronPalette {
     val AccentContainer = Color(0xFF2D2545)
     val OnAccentContainer = Color(0xFFE2D8FF)
 
-    // Score gradient endpoints (impulses) and routine completed/failed — vivid so they pop on the dark background
+    // Routine completed/failed and signed values — vivid so they pop on the dark background
     val ScoreNegative = Color(0xFFFF2D3D)
-    val ScoreNeutral = Color(0xFF3A3A44)
     val ScorePositive = Color(0xFF1FF08A)
+
+    // Impulse score levels, worst to best (see ImpulseScoreLevel)
+    val ImpulseDarkRed = Color(0xFFB71C1C)
+    val ImpulseRed = Color(0xFFE53935)
+    val ImpulseOrange = Color(0xFFFB8C00)
+    val ImpulseYellow = Color(0xFFFDD835)
+    val ImpulseGreen = Color(0xFF43A047)
+    val ImpulseLightBlue = Color(0xFF039BE5)
+    val ImpulseBrightBlue = Color(0xFF1E88E5)
 
     // Status
     val Amber = Color(0xFFFFB020)

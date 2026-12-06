@@ -43,6 +43,7 @@ import com.forgis.ironhabits.R
 import com.forgis.ironhabits.domain.impulse.DailyImpulseCount
 import com.forgis.ironhabits.domain.impulse.ImpulseDirection
 import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
+import com.forgis.ironhabits.domain.impulse.ImpulseScoreEngine
 import com.forgis.ironhabits.ui.components.EmptyState
 import com.forgis.ironhabits.ui.components.IronCard
 import com.forgis.ironhabits.ui.haptics.HapticEvent
@@ -161,11 +162,15 @@ private fun ImpulseCard(
     }
 }
 
-/** Thin centred bar: fills right of centre for positive scores, left for negative. */
+/**
+ * Thin centred bar: fills right of centre for positive scores, left for negative. Each side is
+ * scaled to its own end of the (asymmetric) score range, so a full bar means saturated.
+ */
 @Composable
 private fun ScoreBar(score: Double, color: Color, modifier: Modifier = Modifier) {
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    val fraction = (kotlin.math.abs(score).toFloat() / 2f).coerceIn(0f, 0.5f)
+    val limit = if (score >= 0) ImpulseScoreEngine.MAX_SCORE else -ImpulseScoreEngine.MIN_SCORE
+    val fraction = (kotlin.math.abs(score) / limit / 2).toFloat().coerceIn(0f, 0.5f)
     Box(
         modifier
             .fillMaxWidth()
@@ -238,9 +243,9 @@ private fun ImpulsesPreview() {
             ImpulsesUiState(
                 loading = false,
                 items = listOf(
-                    ImpulseCardUi(1, "Beber agua", ImpulsePolarity.POSITIVE_ONLY, DailyImpulseCount(3, 0), DailyImpulseCount(15, 0), 0.62),
-                    ImpulseCardUi(2, "Comida basura", ImpulsePolarity.NEGATIVE_ONLY, DailyImpulseCount(0, 1), DailyImpulseCount(0, 4), -0.35),
-                    ImpulseCardUi(3, "Pantallas vs lectura", ImpulsePolarity.BIDIRECTIONAL, DailyImpulseCount(1, 1), DailyImpulseCount(5, 6), 0.02),
+                    ImpulseCardUi(1, "Beber agua", ImpulsePolarity.POSITIVE_ONLY, DailyImpulseCount(3, 0), DailyImpulseCount(15, 0), 6.5),
+                    ImpulseCardUi(2, "Comida basura", ImpulsePolarity.NEGATIVE_ONLY, DailyImpulseCount(0, 1), DailyImpulseCount(0, 4), -12.0),
+                    ImpulseCardUi(3, "Pantallas vs lectura", ImpulsePolarity.BIDIRECTIONAL, DailyImpulseCount(1, 1), DailyImpulseCount(5, 6), 0.0),
                 ),
             ),
             onTap = { _, _ -> }, onUndo = { _, _ -> }, onEdit = {},
