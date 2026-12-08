@@ -39,6 +39,9 @@ interface CounterRepository {
 
     fun observeAttempts(counterId: Long): Flow<List<CounterAttempt>>
 
+    /** Mean length in millis of the finished attempts, by counter id. Counters never reset are absent. */
+    fun observeAverageDurations(): Flow<Map<Long, Long>>
+
     /** Ends the current run now, archives it as an attempt and restarts from now. */
     suspend fun reset(counterId: Long, note: String?): Boolean
 

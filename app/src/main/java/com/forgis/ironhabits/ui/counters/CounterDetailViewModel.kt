@@ -38,10 +38,16 @@ class CounterDetailViewModel @Inject constructor(
     val state: StateFlow<CounterDetailUiState> = combine(
         repository.observeCounter(counterId),
         repository.observeAttempts(counterId),
+        repository.observeAverageDurations(),
         secondTicker(time::now),
-    ) { counter, attempts, now ->
+    ) { counter, attempts, averages, now ->
         val zone = time.zone()
-        CounterDetailUiState(loaded = true, card = counter?.toCardUi(now, zone), attempts = attempts, zone = zone)
+        CounterDetailUiState(
+            loaded = true,
+            card = counter?.toCardUi(now, zone, averages[counterId]),
+            attempts = attempts,
+            zone = zone,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CounterDetailUiState())
 
     fun reset(note: String?) {

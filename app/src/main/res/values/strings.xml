@@ -193,6 +193,7 @@
     <string name="counter_reset_body">El intento actual (%1$s) se guardará en el historial y el contador volverá a cero.</string>
     <string name="counter_reset_note">Nota (opcional)</string>
     <string name="counter_record">Récord: %1$s</string>
+    <string name="counter_average">Media: %1$s</string>
     <string name="counter_since">Desde el %1$s a las %2$s</string>
     <string name="counter_history_title">Historial de intentos</string>
     <string name="counter_history_empty">Aún no hay intentos terminados.</string>

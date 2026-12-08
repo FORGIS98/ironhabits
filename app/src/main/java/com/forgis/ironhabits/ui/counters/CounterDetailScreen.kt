@@ -98,6 +98,13 @@ fun CounterDetailScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                             )
+                            if (card.averageMillis != null) {
+                                Text(
+                                    stringResource(R.string.counter_average, longDurationText(card.averageMillis)),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                             FilledTonalButton(onClick = { confirmReset = true }) {
                                 Icon(painterResource(R.drawable.ic_restart_alt), contentDescription = null)
                                 Text(stringResource(R.string.counter_reset), modifier = Modifier.padding(start = 8.dp))

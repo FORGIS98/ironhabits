@@ -118,6 +118,14 @@ private fun CounterCard(
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 10.dp),
                 )
+                if (item.averageMillis != null) {
+                    Text(
+                        stringResource(R.string.counter_average, longDurationText(item.averageMillis)),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
         }
     }

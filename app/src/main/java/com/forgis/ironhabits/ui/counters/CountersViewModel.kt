@@ -24,8 +24,12 @@ class CountersViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<CountersUiState> =
-        combine(repository.observeCounters(), secondTicker(time::now)) { counters, now ->
-            CountersUiState(loading = false, items = counters.map { it.toCardUi(now, time.zone()) })
+        combine(
+            repository.observeCounters(),
+            repository.observeAverageDurations(),
+            secondTicker(time::now),
+        ) { counters, averages, now ->
+            CountersUiState(loading = false, items = counters.map { it.toCardUi(now, time.zone(), averages[it.id]) })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CountersUiState())
 
     fun reset(counterId: Long, note: String?) {

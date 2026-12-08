@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 import java.time.Duration
 import java.time.Instant
 
+/** Mean length of a counter's finished attempts. */
+data class CounterAverageRow(val counterId: Long, val averageMillis: Long)
+
 @Dao
 interface CounterDao {
 
@@ -37,6 +40,12 @@ interface CounterDao {
 
     @Query("SELECT * FROM counter_attempts WHERE counterId = :counterId ORDER BY endTimestamp DESC")
     fun observeAttempts(counterId: Long): Flow<List<CounterAttemptEntity>>
+
+    @Query(
+        "SELECT counterId, CAST(AVG(durationMillis) AS INTEGER) AS averageMillis " +
+            "FROM counter_attempts GROUP BY counterId",
+    )
+    fun observeAverageDurations(): Flow<List<CounterAverageRow>>
 
     @Query("SELECT * FROM counter_attempts ORDER BY id")
     suspend fun getAllAttempts(): List<CounterAttemptEntity>

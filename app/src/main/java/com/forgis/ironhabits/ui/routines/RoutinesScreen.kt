@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -356,9 +357,9 @@ private fun secondaryLine(item: RoutineTodayUi, today: LocalDate): String {
 @Composable
 private fun RoutineActionButton(routine: Routine, status: DayStatus, onAction: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val done = status == DayStatus.COMPLETED
     when (routine.measureType) {
         MeasureType.BOOLEAN -> {
-            val done = status == DayStatus.COMPLETED
             val background by animateColorAsState(if (done) SemanticColors.Completed else Color.Transparent, label = "check")
             IconButton(onClick = onAction) {
                 Box(
@@ -378,13 +379,31 @@ private fun RoutineActionButton(routine: Routine, status: DayStatus, onAction: (
                 }
             }
         }
-        MeasureType.DURATION -> FilledTonalIconButton(onClick = onAction) {
+        MeasureType.DURATION -> ProgressIconButton(done, onAction) {
             Icon(painterResource(R.drawable.ic_play_arrow), stringResource(R.string.routine_start_timer))
         }
-        MeasureType.QUANTITY -> FilledTonalIconButton(onClick = onAction) {
+        MeasureType.QUANTITY -> ProgressIconButton(done, onAction) {
             Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routine_add_progress))
         }
     }
+}
+
+/** Tonal button that turns green once the target is reached; it stays usable to keep adding progress. */
+@Composable
+private fun ProgressIconButton(done: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(
+        if (done) SemanticColors.Completed else colors.secondaryContainer,
+        label = "progressButton",
+    )
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = container,
+            contentColor = if (done) colors.onSurface else colors.onSecondaryContainer,
+        ),
+        content = icon,
+    )
 }
 
 @Composable

@@ -15,15 +15,18 @@ data class CounterCardUi(
     val currentMillis: Long,
     /** max(best finished attempt, current run). */
     val recordMillis: Long,
+    /** Mean of the finished attempts; `null` until the first reset. */
+    val averageMillis: Long?,
 )
 
-internal fun Counter.toCardUi(now: Instant, zone: ZoneId): CounterCardUi {
+internal fun Counter.toCardUi(now: Instant, zone: ZoneId, averageMillis: Long?): CounterCardUi {
     val current = Duration.between(startedAt, now).toMillis().coerceAtLeast(0)
     return CounterCardUi(
         counter = this,
         breakdown = ElapsedBreakdown.between(startedAt, now, zone),
         currentMillis = current,
         recordMillis = maxOf(bestDurationMillis, current),
+        averageMillis = averageMillis,
     )
 }
 

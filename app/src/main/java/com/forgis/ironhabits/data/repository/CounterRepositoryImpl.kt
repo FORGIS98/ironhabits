@@ -57,6 +57,9 @@ class CounterRepositoryImpl @Inject constructor(
     override fun observeAttempts(counterId: Long): Flow<List<CounterAttempt>> =
         dao.observeAttempts(counterId).map { list -> list.map { it.toDomain() } }
 
+    override fun observeAverageDurations(): Flow<Map<Long, Long>> =
+        dao.observeAverageDurations().map { rows -> rows.associate { it.counterId to it.averageMillis } }
+
     override suspend fun reset(counterId: Long, note: String?): Boolean =
         dao.reset(counterId, time.now(), note?.trim()?.ifEmpty { null })
 
