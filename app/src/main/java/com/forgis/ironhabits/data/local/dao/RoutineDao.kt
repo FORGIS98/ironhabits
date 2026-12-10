@@ -35,6 +35,15 @@ interface RoutineDao {
     @Query("DELETE FROM routines WHERE id = :id")
     suspend fun deleteRoutine(id: Long)
 
+    @Query("UPDATE routines SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setSortOrder(id: Long, sortOrder: Int)
+
+    /** Persists a manual reorder: [ids] get consecutive sort orders in the given order. */
+    @Transaction
+    suspend fun reorder(ids: List<Long>) {
+        ids.forEachIndexed { index, id -> setSortOrder(id, index) }
+    }
+
     // --- Entries ----------------------------------------------------------------------------
 
     @Query("SELECT * FROM routine_entries WHERE routineId = :routineId AND logicalDate = :date")
@@ -45,13 +54,6 @@ interface RoutineDao {
 
     @Query("DELETE FROM routine_entries WHERE routineId = :routineId AND logicalDate = :date")
     suspend fun deleteEntry(routineId: Long, date: LocalDate)
-
-    /** Adds [delta] to the day's progress (timer sessions, incremental units). Floors at 0. */
-    @Transaction
-    suspend fun addProgress(routineId: Long, date: LocalDate, delta: Double, now: Instant) {
-        val current = getEntry(routineId, date)?.value ?: 0.0
-        setValue(routineId, date, current + delta, now)
-    }
 
     @Query(
         "SELECT * FROM routine_entries WHERE logicalDate BETWEEN :from AND :to ORDER BY logicalDate",

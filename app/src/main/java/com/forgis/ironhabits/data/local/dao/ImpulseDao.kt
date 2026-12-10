@@ -38,6 +38,15 @@ interface ImpulseDao {
     @Query("DELETE FROM impulse_habits WHERE id = :id")
     suspend fun deleteHabit(id: Long)
 
+    @Query("UPDATE impulse_habits SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setSortOrder(id: Long, sortOrder: Int)
+
+    /** Persists a manual reorder: [ids] get consecutive sort orders in the given order. */
+    @Transaction
+    suspend fun reorder(ids: List<Long>) {
+        ids.forEachIndexed { index, id -> setSortOrder(id, index) }
+    }
+
     @Query("UPDATE impulse_habits SET scoreResetAt = :at, scoreResetOn = :on WHERE id = :id")
     suspend fun setScoreReset(id: Long, at: Instant, on: LocalDate)
 

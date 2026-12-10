@@ -52,6 +52,7 @@ class ImpulseRolloverUseCaseTest {
         override suspend fun create(draft: ImpulseHabitDraft) = error("unused")
         override suspend fun update(id: Long, draft: ImpulseHabitDraft) = error("unused")
         override suspend fun delete(id: Long) = error("unused")
+        override suspend fun reorder(ids: List<Long>) = error("unused")
         override suspend fun recordTap(habitId: Long, direction: ImpulseDirection) = error("unused")
         override suspend fun undoLastTap(habitId: Long, direction: ImpulseDirection) = error("unused")
         override fun observeCountsBetween(from: LocalDate, to: LocalDate): Flow<Map<Long, Map<LocalDate, DailyImpulseCount>>> = emptyFlow()

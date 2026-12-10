@@ -68,8 +68,7 @@ class RoutineRepositoryImpl @Inject constructor(
     override suspend fun setValue(routineId: Long, date: LocalDate, value: Double) =
         dao.setValue(routineId, date, value, dates.now())
 
-    override suspend fun addProgress(routineId: Long, date: LocalDate, delta: Double) =
-        dao.addProgress(routineId, date, delta, dates.now())
+    override suspend fun reorder(ids: List<Long>) = dao.reorder(ids)
 
     private fun RoutineDraft.applyTo(entity: RoutineEntity): RoutineEntity {
         val type: RecurrenceType

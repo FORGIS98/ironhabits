@@ -100,7 +100,7 @@
     <string name="impulse_week_counts">7 días  +%1$d  −%2$d</string>
     <string name="impulse_positive">Sumar</string>
     <string name="impulse_negative">Restar</string>
-    <string name="impulses_undo_hint">Mantén pulsado + o − para deshacer la última pulsación de hoy.</string>
+    <string name="impulses_undo_hint">Mantén pulsado + o − para deshacer la última pulsación de hoy. Mantén pulsado el nombre y arrastra para reordenar.</string>
 
     <!-- Rutinas -->
     <string name="routine_editor_new">Nueva rutina</string>
@@ -140,7 +140,6 @@
     <string name="routine_not_done">Pendiente</string>
     <string name="routine_mark_done">Marcar como hecha</string>
     <string name="routine_unmark_done">Desmarcar</string>
-    <string name="routine_start_timer">Iniciar temporizador</string>
     <string name="routine_add_progress">Añadir progreso</string>
     <string name="routines_today_all_clear">Nada obligatorio hoy</string>
     <string name="routines_today_all_clear_body">Puedes adelantar cualquiera de las rutinas de abajo.</string>
@@ -172,13 +171,6 @@
     <string name="day_status_not_applicable">no aplica</string>
 
     <!-- Temporizador -->
-    <string name="timer_today_progress">Hoy: %1$s de %2$s</string>
-    <string name="timer_start">Iniciar</string>
-    <string name="timer_pause">Pausar</string>
-    <string name="timer_finish">Terminar y guardar</string>
-    <string name="timer_exit_title">¿Guardar la sesión?</string>
-    <string name="timer_exit_body">Llevas %1$s en esta sesión.</string>
-    <string name="timer_target_reached">¡Objetivo alcanzado!</string>
 
     <!-- Contadores -->
     <string name="counter_editor_new">Nuevo contador</string>

@@ -93,4 +93,12 @@ class RoutinesStateBuilderTest {
         assertEquals(HapticEvent.DAY_COMPLETED, RoutinesStateBuilder.feedback(allButOne, meditate, today, 0.0, 1200.0))
         assertEquals(HapticEvent.POSITIVE, RoutinesStateBuilder.feedback(allButOne, meditate, today.minusDays(1), 0.0, 1200.0), "Past days never celebrate the whole day")
     }
+
+    @Test
+    fun `reordering a section keeps the other routines in place`() {
+        val all = listOf(1L, 2L, 3L, 4L, 5L)
+        // Section = {2, 4, 5} dragged into 5, 2, 4; routines 1 and 3 (other sections) do not move.
+        assertEquals(listOf(1L, 5L, 3L, 2L, 4L), RoutinesStateBuilder.mergeOrder(all, listOf(5L, 2L, 4L)))
+        assertEquals(listOf(3L, 1L, 2L), RoutinesStateBuilder.mergeOrder(listOf(1L, 2L, 3L), listOf(3L, 1L, 2L)))
+    }
 }

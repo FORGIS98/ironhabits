@@ -59,6 +59,8 @@ class ImpulseRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: Long) = dao.deleteHabit(id)
 
+    override suspend fun reorder(ids: List<Long>) = dao.reorder(ids)
+
     override suspend fun recordTap(habitId: Long, direction: ImpulseDirection) {
         val now = dates.now()
         dao.insertEvent(ImpulseEventEntity(habitId = habitId, direction = direction, timestamp = now, logicalDate = dates.logicalDateOf(now)))

@@ -21,11 +21,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,10 @@ import com.forgis.ironhabits.domain.impulse.ImpulsePolarity
 import com.forgis.ironhabits.domain.impulse.ImpulseScoreEngine
 import com.forgis.ironhabits.ui.components.EmptyState
 import com.forgis.ironhabits.ui.components.IronCard
+import com.forgis.ironhabits.ui.components.longPressToReorder
+import com.forgis.ironhabits.ui.components.moved
+import com.forgis.ironhabits.ui.components.rememberReorderableListState
+import com.forgis.ironhabits.ui.components.reorderableItem
 import com.forgis.ironhabits.ui.haptics.HapticEvent
 import com.forgis.ironhabits.ui.haptics.LocalHaptics
 import com.forgis.ironhabits.ui.theme.IronHabitsTheme
@@ -58,7 +66,14 @@ fun ImpulsesScreen(
     viewModel: ImpulsesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ImpulsesContent(state, onTap = viewModel::tap, onUndo = viewModel::undo, onEdit = onEdit, modifier = modifier)
+    ImpulsesContent(
+        state,
+        onTap = viewModel::tap,
+        onUndo = viewModel::undo,
+        onEdit = onEdit,
+        onReorder = viewModel::reorder,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -67,8 +82,13 @@ private fun ImpulsesContent(
     onTap: (Long, ImpulseDirection) -> Unit,
     onUndo: (Long, ImpulseDirection) -> Unit,
     onEdit: (Long) -> Unit,
+    onReorder: (List<Long>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Local copy reordered live while dragging; persisted on drop, reset whenever the data changes.
+    var items by remember(state.items) { mutableStateOf(state.items) }
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderableListState(listState)
     if (state.loading) return
     if (state.items.isEmpty()) {
         EmptyState(
@@ -80,17 +100,26 @@ private fun ImpulsesContent(
         return
     }
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(state.items, key = { it.id }) { item ->
+        val keys = items.map { it.id }
+        items(items, key = { it.id }) { item ->
             ImpulseCard(
                 item = item,
                 onTap = { onTap(item.id, it) },
                 onUndo = { onUndo(item.id, it) },
                 onEdit = { onEdit(item.id) },
-                modifier = Modifier.animateItem(),
+                bodyModifier = Modifier.longPressToReorder(
+                    state = reorder,
+                    key = item.id,
+                    groupKeys = keys,
+                    onMove = { from, to -> items = items.moved(from, to) },
+                    onDrop = { onReorder(items.map { it.id }) },
+                ),
+                modifier = reorderableItem(reorder, item.id),
             )
         }
         item {
@@ -113,6 +142,7 @@ private fun ImpulseCard(
     onUndo: (ImpulseDirection) -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    bodyModifier: Modifier = Modifier,
 ) {
     val scoreColor by animateColorAsState(SemanticColors.scoreColor(item.score), tween(400), label = "impulseScore")
     IronCard(modifier.fillMaxWidth()) {
@@ -130,6 +160,7 @@ private fun ImpulseCard(
                     .weight(1f)
                     .fillMaxHeight()
                     .clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onEdit)
+                    .then(bodyModifier)
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Text(
@@ -248,7 +279,7 @@ private fun ImpulsesPreview() {
                     ImpulseCardUi(3, "Pantallas vs lectura", ImpulsePolarity.BIDIRECTIONAL, DailyImpulseCount(1, 1), DailyImpulseCount(5, 6), 0.0),
                 ),
             ),
-            onTap = { _, _ -> }, onUndo = { _, _ -> }, onEdit = {},
+            onTap = { _, _ -> }, onUndo = { _, _ -> }, onEdit = {}, onReorder = {},
         )
     }
 }

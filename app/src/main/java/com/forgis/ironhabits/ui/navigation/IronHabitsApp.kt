@@ -36,7 +36,6 @@ import com.forgis.ironhabits.ui.impulses.ImpulseEditorScreen
 import com.forgis.ironhabits.ui.report.AiReportScreen
 import com.forgis.ironhabits.ui.impulses.ImpulsesScreen
 import com.forgis.ironhabits.ui.routines.RoutineEditorScreen
-import com.forgis.ironhabits.ui.routines.RoutineTimerScreen
 import com.forgis.ironhabits.ui.routines.RoutinesScreen
 import com.forgis.ironhabits.ui.settings.SettingsScreen
 
@@ -89,10 +88,7 @@ fun IronHabitsApp(navController: NavHostController = rememberNavController()) {
                 ImpulsesScreen(onEdit = { navController.navigate(ImpulseEditorRoute(it)) })
             }
             composable<RoutinesRoute> {
-                RoutinesScreen(
-                    onEdit = { navController.navigate(RoutineEditorRoute(it)) },
-                    onStartTimer = { navController.navigate(RoutineTimerRoute(it)) },
-                )
+                RoutinesScreen(onEdit = { navController.navigate(RoutineEditorRoute(it)) })
             }
             composable<CountersRoute> {
                 CountersScreen(onOpen = { navController.navigate(CounterDetailRoute(it)) })
@@ -117,9 +113,6 @@ fun IronHabitsApp(navController: NavHostController = rememberNavController()) {
             }
             composable<RoutineEditorRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
                 RoutineEditorScreen(onDone = back)
-            }
-            composable<RoutineTimerRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
-                RoutineTimerScreen(onDone = back)
             }
             composable<CounterEditorRoute>(enterTransition = { riseIn() }, popExitTransition = { sinkOut() }) {
                 CounterEditorScreen(onDone = back)

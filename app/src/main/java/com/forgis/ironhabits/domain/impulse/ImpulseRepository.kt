@@ -33,6 +33,9 @@ interface ImpulseRepository {
     suspend fun update(id: Long, draft: ImpulseHabitDraft)
     suspend fun delete(id: Long)
 
+    /** Stores [ids] as the new display order (first = top). */
+    suspend fun reorder(ids: List<Long>)
+
     /** Records a tap now, attributed to the current logical date. */
     suspend fun recordTap(habitId: Long, direction: ImpulseDirection)
 

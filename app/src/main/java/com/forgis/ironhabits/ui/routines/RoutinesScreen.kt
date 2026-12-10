@@ -3,11 +3,9 @@ package com.forgis.ironhabits.ui.routines
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -33,9 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,11 @@ import com.forgis.ironhabits.domain.routine.Routine
 import com.forgis.ironhabits.domain.routine.RoutineDayResult
 import com.forgis.ironhabits.ui.components.EmptyState
 import com.forgis.ironhabits.ui.components.IronCard
+import com.forgis.ironhabits.ui.components.ReorderableListState
+import com.forgis.ironhabits.ui.components.longPressToReorder
+import com.forgis.ironhabits.ui.components.moved
+import com.forgis.ironhabits.ui.components.rememberReorderableListState
+import com.forgis.ironhabits.ui.components.reorderableItem
 import com.forgis.ironhabits.ui.components.SegmentedScreen
 import com.forgis.ironhabits.ui.format.Formats
 import com.forgis.ironhabits.ui.format.routineProgressText
@@ -80,7 +86,6 @@ enum class RoutinesView(@StringRes val label: Int) {
 @Composable
 fun RoutinesScreen(
     onEdit: (Long) -> Unit,
-    onStartTimer: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RoutinesViewModel = hiltViewModel(),
 ) {
@@ -124,12 +129,10 @@ fun RoutinesScreen(
             RoutinesView.TODAY -> TodayView(
                 state = state,
                 onLog = { openEntry(it, state.today!!) },
-                onAction = { routine ->
-                    if (routine.measureType == MeasureType.DURATION) onStartTimer(routine.id) else openEntry(routine, state.today!!)
-                },
                 onEdit = onEdit,
+                onReorder = viewModel::reorder,
             )
-            RoutinesView.WEEKLY -> WeeklyView(state = state, onCell = openEntry, onEdit = onEdit)
+            RoutinesView.WEEKLY -> WeeklyView(state = state, onCell = openEntry, onEdit = onEdit, onReorder = viewModel::reorder)
         }
     }
 
@@ -158,12 +161,19 @@ private const val NONE = -1L
 private fun TodayView(
     state: RoutinesUiState,
     onLog: (Routine) -> Unit,
-    onAction: (Routine) -> Unit,
     onEdit: (Long) -> Unit,
+    onReorder: (List<Long>) -> Unit,
 ) {
     var optionalExpanded by rememberSaveable { mutableStateOf(false) }
     var upcomingExpanded by rememberSaveable { mutableStateOf(false) }
+    // Local copies reordered live while dragging; persisted on drop, reset whenever the data changes.
+    val due = remember(state.due) { mutableStateOf(state.due) }
+    val optional = remember(state.optional) { mutableStateOf(state.optional) }
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderableListState(listState)
+    val actions = TodayActions(onLog, onEdit, onReorder)
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -178,7 +188,7 @@ private fun TodayView(
                 )
             }
         }
-        todayItems(state.due, state.today!!, dimmed = false, onLog, onAction, onEdit)
+        todayItems(due, state.today!!, dimmed = false, reorder, actions)
         if (state.optional.isNotEmpty()) {
             item(key = "optionalHeader") {
                 SectionHeader(
@@ -187,7 +197,7 @@ private fun TodayView(
                     onToggle = { optionalExpanded = !optionalExpanded },
                 )
             }
-            if (optionalExpanded) todayItems(state.optional, state.today, dimmed = true, onLog, onAction, onEdit)
+            if (optionalExpanded) todayItems(optional, state.today, dimmed = true, reorder, actions)
         }
         if (state.upcoming.isNotEmpty()) {
             item(key = "upcomingHeader") {
@@ -263,35 +273,46 @@ private fun startsText(start: LocalDate, today: LocalDate): String {
     }
 }
 
+private class TodayActions(
+    val onLog: (Routine) -> Unit,
+    val onEdit: (Long) -> Unit,
+    val onReorder: (List<Long>) -> Unit,
+)
+
+private fun todayKey(item: RoutineTodayUi): Any = "today-${item.routine.id}"
+
 private fun LazyListScope.todayItems(
-    items: List<RoutineTodayUi>,
+    section: MutableState<List<RoutineTodayUi>>,
     today: LocalDate,
     dimmed: Boolean,
-    onLog: (Routine) -> Unit,
-    onAction: (Routine) -> Unit,
-    onEdit: (Long) -> Unit,
+    reorder: ReorderableListState,
+    actions: TodayActions,
 ) {
-    items(items, key = { "today-${it.routine.id}" }) { item ->
+    val keys = section.value.map(::todayKey)
+    items(section.value, key = ::todayKey) { item ->
         RoutineTodayCard(
             item = item,
             today = today,
             dimmed = dimmed,
-            onLog = { onLog(item.routine) },
-            onAction = { onAction(item.routine) },
-            onEdit = { onEdit(item.routine.id) },
-            modifier = Modifier.animateItem(),
+            onLog = { actions.onLog(item.routine) },
+            onEdit = { actions.onEdit(item.routine.id) },
+            modifier = reorderableItem(reorder, todayKey(item)).longPressToReorder(
+                state = reorder,
+                key = todayKey(item),
+                groupKeys = keys,
+                onMove = { from, to -> section.value = section.value.moved(from, to) },
+                onDrop = { actions.onReorder(section.value.map { it.routine.id }) },
+            ),
         )
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RoutineTodayCard(
     item: RoutineTodayUi,
     today: LocalDate,
     dimmed: Boolean,
     onLog: () -> Unit,
-    onAction: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -304,12 +325,7 @@ private fun RoutineTodayCard(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .combinedClickable(
-                    onClickLabel = stringResource(R.string.routine_add_progress),
-                    onClick = onLog,
-                    onLongClickLabel = stringResource(R.string.action_edit),
-                    onLongClick = onEdit,
-                )
+                .clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onEdit)
                 .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
         ) {
             Column(Modifier.weight(1f)) {
@@ -333,7 +349,7 @@ private fun RoutineTodayCard(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            RoutineActionButton(routine, status, onAction)
+            RoutineActionButton(routine, status, onLog)
         }
     }
 }
@@ -380,7 +396,7 @@ private fun RoutineActionButton(routine: Routine, status: DayStatus, onAction: (
             }
         }
         MeasureType.DURATION -> ProgressIconButton(done, onAction) {
-            Icon(painterResource(R.drawable.ic_play_arrow), stringResource(R.string.routine_start_timer))
+            Icon(painterResource(R.drawable.ic_play_arrow), stringResource(R.string.routine_add_progress))
         }
         MeasureType.QUANTITY -> ProgressIconButton(done, onAction) {
             Icon(painterResource(R.drawable.ic_add), stringResource(R.string.routine_add_progress))
@@ -388,7 +404,7 @@ private fun RoutineActionButton(routine: Routine, status: DayStatus, onAction: (
     }
 }
 
-/** Tonal button that turns green once the target is reached; it stays usable to keep adding progress. */
+/** Tonal button that turns green once the target is reached; it stays usable to edit the progress. */
 @Composable
 private fun ProgressIconButton(done: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -430,14 +446,28 @@ private fun WeeklyView(
     state: RoutinesUiState,
     onCell: (Routine, LocalDate) -> Unit,
     onEdit: (Long) -> Unit,
+    onReorder: (List<Long>) -> Unit,
 ) {
     val initials = stringArrayResource(R.array.weekday_initials)
+    var week by remember(state.week) { mutableStateOf(state.week) }
+    val listState = rememberLazyListState()
+    val reorder = rememberReorderableListState(listState)
+    val keys = week.map { weekKey(it) }
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(state.week, key = { "week-${it.routine.id}" }) { row ->
-            IronCard(Modifier.fillMaxWidth().animateItem()) {
+        items(week, key = ::weekKey) { row ->
+            val key = weekKey(row)
+            val cardModifier = reorderableItem(reorder, key).longPressToReorder(
+                state = reorder,
+                key = key,
+                groupKeys = keys,
+                onMove = { from, to -> week = week.moved(from, to) },
+                onDrop = { onReorder(week.map { it.routine.id }) },
+            )
+            IronCard(cardModifier.fillMaxWidth()) {
                 Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 14.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -480,6 +510,8 @@ private fun WeeklyView(
         }
     }
 }
+
+private fun weekKey(row: RoutineWeekUi): Any = "week-${row.routine.id}"
 
 @Composable
 private fun WeekCell(

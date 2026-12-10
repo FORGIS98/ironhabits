@@ -96,6 +96,16 @@ internal object RoutinesStateBuilder {
     }
 
     /**
+     * Applies the new relative order of [section] (a subset of [all]) to the full list: the section
+     * keeps the positions it occupied and only the order within them changes.
+     */
+    fun mergeOrder(all: List<Long>, section: List<Long>): List<Long> {
+        val members = section.toSet()
+        val reordered = section.iterator()
+        return all.map { if (it in members && reordered.hasNext()) reordered.next() else it }
+    }
+
+    /**
      * Haptic signature for a progress change:
      * the whole day completed → DAY_COMPLETED, one routine completed → POSITIVE,
      * progress increased → PARTIAL_PROGRESS, otherwise SELECTION.

@@ -46,6 +46,12 @@ class RoutinesViewModel @Inject constructor(
     private val _haptics = MutableSharedFlow<HapticEvent>(extraBufferCapacity = 4)
     val haptics: SharedFlow<HapticEvent> = _haptics.asSharedFlow()
 
+    /** Persists the new order of a subset (one section) of the routines, keeping the others' slots. */
+    fun reorder(sectionIds: List<Long>) {
+        val all = state.value.week.map { it.routine.id }
+        viewModelScope.launch { repository.reorder(RoutinesStateBuilder.mergeOrder(all, sectionIds)) }
+    }
+
     fun toggleBoolean(routine: Routine, date: LocalDate) {
         val done = CompletionEvaluator.isCompleted(state.value.valueOf(routine.id, date), routine.targetValue)
         setValue(routine, date, if (done) 0.0 else 1.0)

@@ -41,11 +41,13 @@ interface RoutineRepository {
     suspend fun update(id: Long, draft: RoutineDraft)
     suspend fun delete(id: Long)
 
+    /** Stores [ids] as the new display order (first = top). */
+    suspend fun reorder(ids: List<Long>)
+
     /** routineId → (logical date → accumulated value) within `[from, to]`. */
     fun observeValuesBetween(from: LocalDate, to: LocalDate): Flow<Map<Long, Map<LocalDate, Double>>>
     fun observeValue(routineId: Long, date: LocalDate): Flow<Double>
 
     /** Sets the total progress of a day; a value ≤ 0 clears the entry. */
     suspend fun setValue(routineId: Long, date: LocalDate, value: Double)
-    suspend fun addProgress(routineId: Long, date: LocalDate, delta: Double)
 }

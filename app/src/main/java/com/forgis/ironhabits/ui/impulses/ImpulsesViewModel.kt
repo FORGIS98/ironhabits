@@ -49,6 +49,10 @@ class ImpulsesViewModel @Inject constructor(
         }
     }
 
+    fun reorder(ids: List<Long>) {
+        viewModelScope.launch { repository.reorder(ids) }
+    }
+
     fun undo(habitId: Long, direction: ImpulseDirection) {
         viewModelScope.launch { repository.undoLastTap(habitId, direction) }
     }

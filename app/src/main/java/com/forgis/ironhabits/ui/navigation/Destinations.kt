@@ -22,8 +22,6 @@ import kotlinx.serialization.Serializable
     companion object { const val NEW = 0L }
 }
 
-@Serializable data class RoutineTimerRoute(val routineId: Long)
-
 @Serializable data class CounterEditorRoute(val counterId: Long = NEW) {
     companion object { const val NEW = 0L }
 }
